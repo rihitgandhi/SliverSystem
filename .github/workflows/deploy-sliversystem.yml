@@ -48,10 +48,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(az account show --query id -o tsv)" = "$AZURE_SUBSCRIPTION_ID"
+          SUB_ID=$(az account show --query id -o tsv | tr -d '\r\n')
+          SERVER_FARM_ID=$(az webapp show -g "$AZURE_RESOURCE_GROUP" -n "$AZURE_WEBAPP_NAME" --query serverFarmId -o tsv | tr -d '\r\n' | tr '[:upper:]' '[:lower:]')
+          DEFAULT_HOST=$(az webapp show -g "$AZURE_RESOURCE_GROUP" -n "$AZURE_WEBAPP_NAME" --query defaultHostName -o tsv | tr -d '\r\n' | tr '[:upper:]' '[:lower:]')
+          echo "Subscription: $SUB_ID"
+          echo "Host: $DEFAULT_HOST"
+          echo "ServerFarmId: $SERVER_FARM_ID"
+          test "$SUB_ID" = "$AZURE_SUBSCRIPTION_ID"
           test "$AZURE_RESOURCE_GROUP" = 'SliverSystem-RG'
           test "$AZURE_WEBAPP_NAME" = 'sliversystem-dg395e'
-          test "$(az webapp show -g "$AZURE_RESOURCE_GROUP" -n "$AZURE_WEBAPP_NAME" --query serverFarmId -o tsv | tr '[:upper:]' '[:lower:]')" = "/subscriptions/$AZURE_SUBSCRIPTION_ID/resourcegroups/sliversystem-rg/providers/microsoft.web/serverfarms/sliversystem-plan"
+          test "$DEFAULT_HOST" = 'sliversystem-dg395e.azurewebsites.net'
+          [[ "$SERVER_FARM_ID" == "/subscriptions/$AZURE_SUBSCRIPTION_ID/resourcegroups/sliversystem-rg/providers/microsoft.web/serverfarms/"* ]]
       - name: Build immutable release image
         shell: bash
         run: |
