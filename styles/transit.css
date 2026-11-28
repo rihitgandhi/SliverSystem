@@ -240,6 +240,60 @@
   align-items: end;
 }
 
+.transit-form-row--swap {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+}
+
+.transit-swap-btn {
+  min-width: 50px;
+  min-height: 50px;
+  border: 1.5px solid #b8c2ce;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1.25rem;
+  font-weight: 800;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.transit-swap-btn:hover {
+  border-color: var(--blue);
+  background: #eef5ff;
+  color: var(--blue);
+}
+
+.transit-swap-btn:focus-visible {
+  outline: 3px solid #ffbf47;
+  outline-offset: 2px;
+}
+
+.transit-form-error {
+  margin: 10px 0 0;
+  padding: 12px 14px;
+  border-left: 4px solid #b91c1c;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #7f1d1d;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.taw-marker--endpoint {
+  width: 32px;
+  height: 32px;
+  background: #101214;
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 900;
+}
+
+.taw-marker--dest {
+  background: #005fcc;
+}
+
 .transit-field {
   display: grid;
   gap: 6px;

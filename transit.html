@@ -47,9 +47,9 @@
       <section class="transit-hero" aria-labelledby="transit-page-title">
         <div class="transit-hero-row">
           <div class="transit-hero-copy">
-            <p class="transit-kicker">AVAILABLE NOW &middot; OPEN-SOURCE CIVIC PWA</p>
+            <p class="transit-kicker">AVAILABLE NOW &middot; WASHINGTON STATE CIVIC PWA</p>
             <h1 id="transit-page-title">TransitAccess WA</h1>
-            <p class="transit-lead">Step-free bus and Link Light Rail routing across Seattle &amp; Puget Sound, combining live Sound Transit &amp; King County Metro elevator alerts with Seattle DOT curb-ramp data and community barrier reports.</p>
+            <p class="transit-lead">Plan step-free routes between any two addresses, stations, landmarks, or cities in Washington State&mdash;combining live Sound Transit &amp; King County Metro elevator alerts with regional WA transit agencies, curb-cut mapping, and community barrier reports.</p>
           </div>
           <button class="transit-report-trigger" id="open-barrier-dialog" type="button">
             <span aria-hidden="true">&#9888;</span>
@@ -101,47 +101,62 @@
         </div>
       </section>
 
-      <!-- Step-Free Trip Planner -->
+      <!-- Step-Free Trip Planner (Any Washington Origin -> Any Washington Destination) -->
       <section class="transit-planner-card" aria-labelledby="planner-title">
-        <h2 id="planner-title" class="visually-hidden">Step-Free Trip Planner</h2>
+        <h2 id="planner-title" class="visually-hidden">Step-Free Washington Trip Planner</h2>
         <form id="trip-planner-form" novalidate>
-          <div class="transit-form-row">
+          <div class="transit-form-row transit-form-row--swap">
             <div class="transit-field">
-              <label for="trip-origin">Origin</label>
-              <input id="trip-origin" name="origin" type="text" list="seattle-places" value="Capitol Hill Station" autocomplete="off" required>
+              <label for="trip-origin">Origin (any address, landmark, or city in WA)</label>
+              <input id="trip-origin" name="origin" type="text" list="wa-places" value="Capitol Hill Station" placeholder="e.g., Bellevue Transit Center, 1200 3rd Ave, Spokane..." autocomplete="off" required>
             </div>
+            <button class="transit-swap-btn" id="swap-locations-btn" type="button" aria-label="Swap origin and destination" title="Swap origin and destination">&#8644;</button>
             <div class="transit-field">
-              <label for="trip-destination">Destination</label>
-              <input id="trip-destination" name="destination" type="text" list="seattle-places" value="Downtown Seattle / Pioneer Square" autocomplete="off" required>
+              <label for="trip-destination">Destination (any address, landmark, or city in WA)</label>
+              <input id="trip-destination" name="destination" type="text" list="wa-places" value="Downtown Seattle / Pioneer Square" placeholder="e.g., Space Needle, Tacoma Dome, Olympia, Sea-Tac Airport..." autocomplete="off" required>
             </div>
-            <button class="button primary transit-plan-btn" type="submit">Plan Step-Free Route</button>
+            <button class="button primary transit-plan-btn" id="plan-route-btn" type="submit">Plan Step-Free Route</button>
           </div>
-          <datalist id="seattle-places">
+          <p class="transit-form-error" id="trip-form-error" role="alert" hidden></p>
+          <datalist id="wa-places">
             <option value="Capitol Hill Station"></option>
             <option value="Downtown Seattle / Pioneer Square"></option>
             <option value="Westlake Station"></option>
-            <option value="UW Medical Center"></option>
-            <option value="Beacon Hill Station"></option>
+            <option value="Space Needle"></option>
             <option value="Pike Place Market"></option>
+            <option value="UW Medical Center"></option>
+            <option value="King Street Station"></option>
+            <option value="Sea-Tac Airport"></option>
+            <option value="Bellevue Transit Center"></option>
+            <option value="Redmond, WA"></option>
+            <option value="Tacoma Dome Station"></option>
+            <option value="Everett Station"></option>
+            <option value="Lynnwood City Center Station"></option>
+            <option value="Olympia, WA"></option>
+            <option value="Bellingham, WA"></option>
+            <option value="Spokane, WA"></option>
+            <option value="Vancouver, WA"></option>
+            <option value="Bremerton Ferry Terminal"></option>
           </datalist>
         </form>
 
-        <div class="transit-presets" aria-label="Demo Seattle trips">
-          <span>Quick Seattle demo trips:</span>
+        <div class="transit-presets" aria-label="Example Washington trips">
+          <span>Quick WA examples (or type any address above):</span>
           <button class="transit-preset-btn" type="button" data-origin="Capitol Hill Station" data-dest="Downtown Seattle / Pioneer Square">Capitol Hill &rarr; Pioneer Square</button>
-          <button class="transit-preset-btn" type="button" data-origin="UW Medical Center" data-dest="Westlake Station">UW Medical Center &rarr; Westlake</button>
-          <button class="transit-preset-btn" type="button" data-origin="Beacon Hill Station" data-dest="Pike Place Market">Beacon Hill &rarr; Pike Place</button>
+          <button class="transit-preset-btn" type="button" data-origin="Bellevue Transit Center" data-dest="Space Needle">Bellevue &rarr; Space Needle</button>
+          <button class="transit-preset-btn" type="button" data-origin="Tacoma Dome Station" data-dest="Sea-Tac Airport">Tacoma &rarr; Sea-Tac</button>
+          <button class="transit-preset-btn" type="button" data-origin="Spokane, WA" data-dest="Olympia, WA">Spokane &rarr; Olympia</button>
         </div>
       </section>
 
-      <!-- View Toggle Bar -->
+      <!-- View Mode Bar -->
       <div class="transit-view-bar">
         <div class="transit-view-tabs" role="group" aria-label="Route display layout">
           <button class="transit-view-btn is-active" type="button" data-view-mode="split" aria-pressed="true">Split View (Steps + Map)</button>
           <button class="transit-view-btn" type="button" data-view-mode="text" aria-pressed="false">Screen-Reader Step-by-Step View</button>
           <button class="transit-view-btn" type="button" data-view-mode="map" aria-pressed="false">Map Focus</button>
         </div>
-        <span class="transit-data-badge" id="data-source-status">Seattle Demo Mode &middot; OTP2, GTFS-RT &amp; SDOT hooks ready</span>
+        <span class="transit-data-badge" id="data-source-status">Washington Statewide Routing &middot; OSM, OSRM, GTFS-RT &amp; OTP2 ready</span>
       </div>
 
       <!-- Visually-hidden assertive announcer for barrier reports -->
@@ -152,7 +167,7 @@
         <section class="transit-panel transit-steps-panel" aria-labelledby="route-summary-heading" aria-live="polite">
           <h2 id="route-summary-heading">Verified Step-Free Itinerary</h2>
           <div class="transit-route-banner" id="route-reroute-banner" role="status">
-            Loading verified Seattle route&hellip;
+            Loading verified Washington route&hellip;
           </div>
           <div class="transit-route-warnings" id="route-warnings" hidden></div>
           <div class="transit-route-metrics" id="route-metrics"></div>
@@ -161,7 +176,7 @@
 
         <section class="transit-panel transit-map-panel" aria-labelledby="map-panel-heading">
           <div class="transit-map-header">
-            <h2 id="map-panel-heading">Seattle Accessibility Map</h2>
+            <h2 id="map-panel-heading">Washington Accessibility Map</h2>
             <div class="transit-map-legend" aria-label="Map legend">
               <span class="legend-item"><span class="legend-dot is-ok" aria-hidden="true"></span>Working Elevator</span>
               <span class="legend-item"><span class="legend-dot is-out" aria-hidden="true"></span>Elevator Out</span>
@@ -169,9 +184,9 @@
               <span class="legend-item"><span class="legend-dot is-barrier" aria-hidden="true"></span>Reported Barrier</span>
             </div>
           </div>
-          <div id="transit-map" class="transit-map-canvas" role="region" aria-label="Interactive MapLibre map of Seattle showing step-free routes, elevator status, and curb ramps">
+          <div id="transit-map" class="transit-map-canvas" role="region" aria-label="Interactive MapLibre map of Washington showing step-free routes, elevator status, and curb ramps">
             <div class="transit-map-fallback" id="transit-map-fallback">
-              <p>Loading interactive Seattle map&hellip; Use the Screen-Reader Step-by-Step View at any time for full turn-by-turn accessible directions.</p>
+              <p>Loading interactive Washington map&hellip; Use the Screen-Reader Step-by-Step View at any time for full turn-by-turn accessible directions.</p>
             </div>
           </div>
         </section>
@@ -209,15 +224,8 @@
       </fieldset>
 
       <div class="transit-field">
-        <label for="barrier-location">2. Location / Station</label>
-        <select id="barrier-location" name="location">
-          <option value="Capitol Hill Station">Capitol Hill Station</option>
-          <option value="Downtown Seattle / Pioneer Square">Downtown Seattle / Pioneer Square</option>
-          <option value="Westlake Station">Westlake Station</option>
-          <option value="UW Medical Center">UW Medical Center</option>
-          <option value="Beacon Hill Station">Beacon Hill Station</option>
-          <option value="Pike Place Market">Pike Place Market</option>
-        </select>
+        <label for="barrier-location">2. Location / Station (any WA address or station)</label>
+        <input id="barrier-location" name="location" type="text" list="wa-places" value="Capitol Hill Station" placeholder="e.g., Bellevue Transit Center, 3rd Ave &amp; Pine St" required>
       </div>
 
       <div class="transit-field">
@@ -242,7 +250,7 @@
   <script src="https://unpkg.com/lenis@1.3.26/dist/lenis.min.js"></script>
   <script src="./scripts/page-transitions.js?v=4"></script>
   <script src="./scripts/accessibility-settings.js?v=10"></script>
-  <script src="./js/transit-routing.js?v=1"></script>
+  <script src="./js/transit-routing.js?v=2"></script>
   <script>
     (() => {
       'use strict';
@@ -258,6 +266,7 @@
       let latestRoute = null;
       let latestCurbRamps = null;
       let latestAlerts = [];
+      let suggestTimer = null;
 
       const els = {
         deviceButtons: Array.from(document.querySelectorAll('[data-device]')),
@@ -268,6 +277,10 @@
         form: document.getElementById('trip-planner-form'),
         originInput: document.getElementById('trip-origin'),
         destInput: document.getElementById('trip-destination'),
+        swapBtn: document.getElementById('swap-locations-btn'),
+        planBtn: document.getElementById('plan-route-btn'),
+        formError: document.getElementById('trip-form-error'),
+        waDatalist: document.getElementById('wa-places'),
         presetButtons: Array.from(document.querySelectorAll('.transit-preset-btn')),
         viewButtons: Array.from(document.querySelectorAll('[data-view-mode]')),
         workspace: document.getElementById('transit-workspace'),
@@ -352,11 +365,16 @@
           els.routeMetrics.innerHTML = '';
           const pills = [
             { text: route.verifiedStepFree ? 'Verified Step-Free' : 'Caution: Barrier Reported', verified: route.verifiedStepFree },
-            { text: `${route.durationMin} min` },
+            { text: `${route.durationMin} min` }
+          ];
+          if (Number.isFinite(route.distanceKm)) {
+            pills.push({ text: `${route.distanceKm} km` });
+          }
+          pills.push(
             { text: `Max Incline: ${route.maxInclinePct}%` },
             { text: `${route.curbRampsPct}% Curb Ramps` },
             { text: profile.pavedPadsOnly ? 'Paved Boarding Pads Verified' : 'Low-Floor Boarding' }
-          ];
+          );
           pills.forEach((p) => {
             const span = document.createElement('span');
             span.className = 'transit-metric-pill' + (p.verified ? ' is-verified' : '');
@@ -514,7 +532,7 @@
         activeMarkers.forEach((m) => m.remove());
         activeMarkers = [];
 
-        // Update route line
+        // Update route line & A/B endpoint markers
         if (latestRoute && Array.isArray(latestRoute.coordinates) && latestRoute.coordinates.length >= 2) {
           const source = map.getSource('step-free-route');
           if (source) {
@@ -528,11 +546,39 @@
             });
           }
 
+          if (latestRoute.origin && Array.isArray(latestRoute.origin.coords)) {
+            const aEl = document.createElement('button');
+            aEl.type = 'button';
+            aEl.className = 'taw-marker taw-marker--endpoint';
+            aEl.textContent = 'A';
+            aEl.setAttribute('aria-label', `Origin: ${latestRoute.origin.name}`);
+            const aPopup = new window.maplibregl.Popup({ offset: 18 }).setHTML(
+              `<strong>Origin</strong><br><span>${latestRoute.origin.name}</span>`
+            );
+            activeMarkers.push(
+              new window.maplibregl.Marker({ element: aEl }).setLngLat(latestRoute.origin.coords).setPopup(aPopup).addTo(map)
+            );
+          }
+
+          if (latestRoute.destination && Array.isArray(latestRoute.destination.coords)) {
+            const bEl = document.createElement('button');
+            bEl.type = 'button';
+            bEl.className = 'taw-marker taw-marker--endpoint taw-marker--dest';
+            bEl.textContent = 'B';
+            bEl.setAttribute('aria-label', `Destination: ${latestRoute.destination.name}`);
+            const bPopup = new window.maplibregl.Popup({ offset: 18 }).setHTML(
+              `<strong>Destination</strong><br><span>${latestRoute.destination.name}</span>`
+            );
+            activeMarkers.push(
+              new window.maplibregl.Marker({ element: bEl }).setLngLat(latestRoute.destination.coords).setPopup(bPopup).addTo(map)
+            );
+          }
+
           const bounds = latestRoute.coordinates.reduce(
             (b, coord) => b.extend(coord),
             new window.maplibregl.LngLatBounds(latestRoute.coordinates[0], latestRoute.coordinates[0])
           );
-          map.fitBounds(bounds, { padding: 56, maxZoom: 14.5, duration: 400 });
+          map.fitBounds(bounds, { padding: 60, maxZoom: 14.8, duration: 450 });
         }
 
         // Station elevator markers
@@ -594,10 +640,41 @@
       }
 
       async function updateRoute() {
-        const origin = els.originInput ? els.originInput.value : 'Capitol Hill Station';
-        const dest = els.destInput ? els.destInput.value : 'Downtown Seattle / Pioneer Square';
-        const route = await Routing.planTripWithOTP2(origin, dest, profile);
-        renderRoute(route);
+        const origin = (els.originInput ? els.originInput.value : '').trim() || 'Capitol Hill Station';
+        const dest = (els.destInput ? els.destInput.value : '').trim() || 'Downtown Seattle / Pioneer Square';
+
+        if (els.formError) {
+          els.formError.hidden = true;
+          els.formError.textContent = '';
+        }
+        if (els.planBtn) {
+          els.planBtn.disabled = true;
+          els.planBtn.textContent = 'Routing\u2026';
+        }
+        if (els.routeBanner) {
+          els.routeBanner.textContent = `Finding step-free Washington route from ${origin} to ${dest}\u2026`;
+        }
+
+        try {
+          const route = await Routing.planTripWithOTP2(origin, dest, profile);
+          if (route && route.error) {
+            if (els.formError) {
+              els.formError.textContent = route.error;
+              els.formError.hidden = false;
+            }
+            if (els.routeBanner) {
+              els.routeBanner.textContent = 'Enter a valid Washington State origin and destination to plan a step-free route.';
+            }
+            announce(route.error);
+            return;
+          }
+          renderRoute(route);
+        } finally {
+          if (els.planBtn) {
+            els.planBtn.disabled = false;
+            els.planBtn.textContent = 'Plan Step-Free Route';
+          }
+        }
       }
 
       async function refreshFeeds() {
@@ -608,6 +685,31 @@
         latestCurbRamps = rampsRes.geojson;
         renderAlerts(alertsRes.alerts);
       }
+
+      function attachAutocomplete(inputEl) {
+        if (!inputEl || !els.waDatalist) return;
+        inputEl.addEventListener('input', () => {
+          const q = inputEl.value.trim();
+          if (q.length < 3) return;
+          window.clearTimeout(suggestTimer);
+          suggestTimer = window.setTimeout(async () => {
+            const suggestions = await Routing.searchWashingtonSuggestions(q);
+            if (!suggestions.length) return;
+            const existing = new Set(Array.from(els.waDatalist.options).map((o) => o.value.toLowerCase()));
+            suggestions.forEach((s) => {
+              if (existing.has(s.name.toLowerCase())) return;
+              const opt = document.createElement('option');
+              opt.value = s.name;
+              els.waDatalist.appendChild(opt);
+              existing.add(s.name.toLowerCase());
+            });
+          }, 350);
+        });
+      }
+
+      attachAutocomplete(els.originInput);
+      attachAutocomplete(els.destInput);
+      attachAutocomplete(els.barrierLocation);
 
       // Profile bar bindings
       els.deviceButtons.forEach((btn) => {
@@ -638,12 +740,26 @@
         });
       }
 
+      // Swap origin and destination
+      if (els.swapBtn) {
+        els.swapBtn.addEventListener('click', () => {
+          if (!els.originInput || !els.destInput) return;
+          const prev = els.originInput.value;
+          els.originInput.value = els.destInput.value;
+          els.destInput.value = prev;
+          updateRoute();
+          announce(`Swapped origin and destination: ${els.originInput.value} to ${els.destInput.value}.`);
+        });
+      }
+
       // Trip form & presets
       if (els.form) {
-        els.form.addEventListener('submit', (e) => {
+        els.form.addEventListener('submit', async (e) => {
           e.preventDefault();
-          updateRoute();
-          announce(`Updated step-free route from ${els.originInput.value} to ${els.destInput.value}.`);
+          await updateRoute();
+          if (latestRoute && !latestRoute.error) {
+            announce(`Updated step-free route from ${els.originInput.value} to ${els.destInput.value}.`);
+          }
         });
       }
 
@@ -652,7 +768,7 @@
           if (els.originInput) els.originInput.value = btn.dataset.origin;
           if (els.destInput) els.destInput.value = btn.dataset.dest;
           updateRoute();
-          announce(`Loaded demo route from ${btn.dataset.origin} to ${btn.dataset.dest}.`);
+          announce(`Loaded route from ${btn.dataset.origin} to ${btn.dataset.dest}.`);
         });
       });
 
@@ -675,6 +791,9 @@
       // Two-tap Report a Barrier modal
       const openDialog = () => {
         if (!els.dialog) return;
+        if (els.barrierLocation && els.originInput && els.originInput.value.trim()) {
+          els.barrierLocation.value = els.originInput.value.trim();
+        }
         if (typeof els.dialog.showModal === 'function') {
           els.dialog.showModal();
         } else {
@@ -710,12 +829,14 @@
       if (els.barrierForm) {
         els.barrierForm.addEventListener('submit', async (e) => {
           e.preventDefault();
-          const location = els.barrierLocation ? els.barrierLocation.value : 'Capitol Hill Station';
+          const location = (els.barrierLocation ? els.barrierLocation.value : '').trim() || 'Capitol Hill Station';
           const note = els.barrierNote ? els.barrierNote.value : '';
+          const geocoded = await Routing.geocodeWashington(location);
           Routing.saveUserBarrier({
             type: selectedBarrierType,
             location,
-            note
+            note,
+            coords: geocoded ? geocoded.coords : undefined
           });
           if (els.barrierNote) els.barrierNote.value = '';
           closeDialog();
