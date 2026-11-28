@@ -10,7 +10,9 @@ ARG APP_REVISION=local
 ENV APP_REVISION=$APP_REVISION
 
 COPY requirements.txt ./
-RUN pip install --upgrade pip \
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libatomic1 \
+    && pip install --upgrade pip \
     && pip install --no-cache-dir -r requirements.txt \
     && python -m playwright install --with-deps chromium \
     && chmod -R a+rX /ms-playwright \
