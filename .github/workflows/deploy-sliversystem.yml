@@ -49,7 +49,7 @@ jobs:
         run: |
           set -euo pipefail
           SUB_ID=$(az account show --query id -o tsv | tr -d '\r\n')
-          SERVER_FARM_ID=$(az webapp show -g "$AZURE_RESOURCE_GROUP" -n "$AZURE_WEBAPP_NAME" --query serverFarmId -o tsv | tr -d '\r\n' | tr '[:upper:]' '[:lower:]')
+          SERVER_FARM_ID=$(az webapp show -g "$AZURE_RESOURCE_GROUP" -n "$AZURE_WEBAPP_NAME" --query "appServicePlanId || serverFarmId" -o tsv | tr -d '\r\n' | tr '[:upper:]' '[:lower:]')
           DEFAULT_HOST=$(az webapp show -g "$AZURE_RESOURCE_GROUP" -n "$AZURE_WEBAPP_NAME" --query defaultHostName -o tsv | tr -d '\r\n' | tr '[:upper:]' '[:lower:]')
           echo "Subscription: $SUB_ID"
           echo "Host: $DEFAULT_HOST"
