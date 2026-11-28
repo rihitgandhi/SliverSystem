@@ -4523,8 +4523,296 @@ body:has(.single-screen) {
 @media (prefers-reduced-motion: reduce) {
   .home-hero-tool,
   .home-hero-tool::before,
-  .home-hero-tool-cue > span {
+  .home-hero-tool-cue > span,
+  .taw-profile-btn,
+  .taw-live-dot {
     transition: none;
+    animation: none;
   }
 }
+
+/* TransitAccess WA homepage showcase & interactive preview */
+.home-flow .home-screen.home-transit-screen {
+  height: auto;
+  min-height: 100svh;
+  overflow: visible;
+  padding-top: calc(var(--header-height) + clamp(40px, 6vh, 72px));
+  padding-bottom: clamp(48px, 7vh, 84px);
+  background: linear-gradient(180deg, #ffffff, #f6f9fc);
+  color: var(--text);
+}
+
+.home-transit-content {
+  display: grid;
+  grid-template-columns: minmax(0, 0.88fr) minmax(380px, 0.92fr);
+  align-items: center;
+  gap: clamp(32px, 5vw, 84px);
+  text-align: left;
+}
+
+.home-transit-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(12px, 1.6vh, 18px);
+  max-width: 600px;
+}
+
+.home-transit-copy h2 {
+  margin: 0;
+  font-size: clamp(2.15rem, calc(3.6vw * var(--a11y-font-scale, 1)), 3.45rem);
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+}
+
+.home-transit-lead {
+  margin: 0;
+  color: var(--text);
+  font-size: clamp(1.04rem, calc(1.28vw * var(--a11y-font-scale, 1)), 1.2rem);
+  font-weight: 560;
+  line-height: 1.5;
+}
+
+.home-transit-support {
+  margin: 0;
+  color: #4f5b68;
+  font-size: clamp(0.96rem, calc(1.12vw * var(--a11y-font-scale, 1)), 1.06rem);
+  font-weight: 460;
+  line-height: 1.55;
+}
+
+.home-transit-cta {
+  margin-top: 8px;
+  min-height: 50px;
+}
+
+.taw-preview {
+  width: 100%;
+  border: 1px solid rgba(217, 222, 229, 0.9);
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.taw-preview-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.taw-preview-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+}
+
+.taw-live-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #0d7a3f;
+  box-shadow: 0 0 0 4px rgba(13, 122, 63, 0.16);
+}
+
+.taw-preview-trip {
+  color: var(--muted);
+  font-weight: 650;
+}
+
+.taw-preview-body {
+  padding: 20px;
+  display: grid;
+  gap: 16px;
+}
+
+.taw-profile-block {
+  display: grid;
+  gap: 8px;
+}
+
+.taw-block-label {
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.taw-profile-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.taw-profile-btn {
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+}
+
+.taw-profile-btn:hover {
+  border-color: var(--blue);
+  background: #f2f7ff;
+}
+
+.taw-profile-btn.is-active {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: #ffffff;
+}
+
+.taw-profile-btn:focus-visible {
+  outline: 3px solid #ffbf47;
+  outline-offset: 2px;
+}
+
+.taw-alert {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-left: 4px solid #b45309;
+  border-radius: 10px;
+  background: #fffbeb;
+  color: #451a03;
+}
+
+.taw-alert-badge {
+  display: inline-block;
+  width: fit-content;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #b45309;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.taw-alert p {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 650;
+  line-height: 1.45;
+  color: inherit;
+}
+
+.taw-summary {
+  padding: 16px;
+  border: 1px solid #cfe2ff;
+  border-radius: 12px;
+  background: #f5f9ff;
+  display: grid;
+  gap: 12px;
+}
+
+.taw-summary-top {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.taw-verified-pill {
+  display: inline-block;
+  width: fit-content;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #0d7a3f;
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.taw-summary-metrics {
+  font-size: 0.95rem;
+  font-weight: 780;
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.taw-leg-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 6px;
+  color: #2c3440;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.taw-preview-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.taw-preview-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  color: var(--blue);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.taw-preview-link:hover {
+  text-decoration: underline;
+}
+
+.home-try-card-transit {
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(240, 247, 255, 0.92)),
+    #ffffff;
+  color: var(--text);
+}
+
+.home-try-card-transit::before {
+  background: linear-gradient(90deg, var(--blue), #101214);
+  opacity: 1;
+}
+
+.home-try-card-transit .button.secondary {
+  border-color: var(--ink);
+  background: #ffffff;
+  color: var(--ink);
+}
+
+@media (max-width: 1080px) {
+  .home-transit-content {
+    grid-template-columns: 1fr;
+  }
+}
+
 

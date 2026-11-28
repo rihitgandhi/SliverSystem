@@ -29,8 +29,8 @@
       <button class="menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav-menu"><span></span></button>
       <div class="nav-menu" id="nav-menu">
         <a class="nav-link" href="second-brain.html">Second Brain</a>
+        <a class="nav-link" href="transit.html">TransitAccess WA</a>
         <a class="nav-link" href="learn.html">Research</a>
-        <a class="nav-link" href="checker.html">Checker</a>
         <a class="nav-link" href="mission.html">Our Mission</a>
         <a class="nav-status nav-status-link" href="second-brain.html#install">Get Second Brain</a>
       </div>
@@ -42,8 +42,8 @@
       <header class="privacy-hero reveal">
         <p class="kicker">Privacy &amp; Data Use</p>
         <h1 id="privacy-title">What AccessAI processes&mdash;and what it does not.</h1>
-        <p class="privacy-lead">AccessAI does not require an account. This page explains how the Second Brain extension and the Accessibility Checker handle information.</p>
-        <p class="privacy-updated">Last updated: October 22, 2026</p>
+        <p class="privacy-lead">AccessAI does not require an account. This page explains how the Second Brain extension and TransitAccess WA handle information.</p>
+        <p class="privacy-updated">Last updated: November 27, 2026</p>
       </header>
 
       <section class="privacy-section reveal" aria-labelledby="second-brain-privacy">
@@ -57,15 +57,14 @@
         </ul>
       </section>
 
-      <section class="privacy-section reveal" aria-labelledby="checker-privacy">
-        <p class="kicker">Accessibility Checker</p>
-        <h2 id="checker-privacy">A submitted public URL is processed to create a report.</h2>
+      <section class="privacy-section reveal" aria-labelledby="transit-privacy">
+        <p class="kicker">TransitAccess WA</p>
+        <h2 id="transit-privacy">Mobility profiles stay in local browser storage with no login required.</h2>
         <ul>
-          <li>The URL you submit is sent to the AccessAI server so the Checker can retrieve and render the publicly available page.</li>
-          <li>The Checker evaluates the downloaded markup and rendered page at three viewport widths. It does not log in to private pages or access content behind authentication.</li>
-          <li>Automated rules produce the findings. AI does not decide which violations exist or change their severity.</li>
-          <li>When AI explanations are available, AccessAI sends Azure OpenAI the page URL and a limited summary of verified scan data, such as rule names, counts, severity, sample selectors, existing remediation guidance, and manual-review checks. The full raw page HTML is not intentionally included in that AI prompt.</li>
-          <li>Do not submit URLs that contain private tokens, personal information, or content you are not authorized to analyze.</li>
+          <li>Your 10-second Mobility Profile (device type, max slope, curb-cut and boarding-pad preferences) is saved locally in your browser via <code>localStorage</code> and never requires an account.</li>
+          <li>Crowdsourced barrier reports submitted in the demo PWA are stored locally in your browser to update live route warnings immediately.</li>
+          <li>When connected to live OpenTripPlanner (OTP2), Sound Transit / King County Metro GTFS-RT, or Seattle DOT GeoJSON feeds, only trip coordinates and accessibility routing parameters are queried.</li>
+          <li>AccessAI does not track your continuous GPS location in the background or sell commute history.</li>
         </ul>
       </section>
 

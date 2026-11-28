@@ -422,7 +422,7 @@ html[data-a11y-contrast="high"] :where(.home-screen, .checker-page, .learn-page,
 
 html[data-a11y-contrast="dark"] body,
 html[data-a11y-contrast="dark"] :where(main, section, footer, .site-header, .nav-menu),
-html[data-a11y-contrast="dark"] :where(.home-screen, .checker-page, .learn-page, .mission-page, .sell-page, .second-brain-page) {
+html[data-a11y-contrast="dark"] :where(.home-screen, .checker-page, .transit-page, .learn-page, .mission-page, .sell-page, .second-brain-page) {
   background-color: #05070a !important;
   background-image: none !important;
   color: #ffffff !important;
@@ -430,6 +430,8 @@ html[data-a11y-contrast="dark"] :where(.home-screen, .checker-page, .learn-page,
 
 html[data-a11y-contrast="high"] :where(
   .card, .feature-card, .home-checker-preview, .home-learn-preview, .home-try-card,
+  .taw-preview, .taw-preview-bar, .taw-preview-footer, .taw-summary, .taw-alert,
+  .transit-card, .transit-panel, .transit-alert-item, .transit-dialog,
   .checker-form, .checker-shell, .checker-results-section, .learn-research-rail,
   .mission-product-visual, .sell-card, .sell-stat-stack, .sell-steps,
   .feature-status-table, .proof-slot, .limits-card, .demo-player,
@@ -443,6 +445,8 @@ html[data-a11y-contrast="high"] :where(
 
 html[data-a11y-contrast="dark"] :where(
   .card, .feature-card, .home-checker-preview, .home-learn-preview, .home-try-card,
+  .taw-preview, .taw-preview-bar, .taw-preview-footer, .taw-summary, .taw-alert,
+  .transit-card, .transit-panel, .transit-alert-item, .transit-dialog,
   .checker-form, .checker-shell, .checker-results-section, .learn-research-rail,
   .mission-product-visual, .sell-card, .sell-stat-stack, .sell-steps,
   .feature-status-table, .proof-slot, .limits-card, .demo-player,

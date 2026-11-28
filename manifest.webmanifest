@@ -1,0 +1,16 @@
+{
+  "name": "TransitAccess WA — AccessAI",
+  "short_name": "TransitAccess WA",
+  "description": "Open-source, step-free bus and Link Light Rail routing PWA for Seattle-area commuters with live elevator alerts and curb-cut mapping.",
+  "start_url": "./transit.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#005fcc",
+  "icons": [
+    {
+      "src": "./images/a11y.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg"
+    }
+  ]
+}

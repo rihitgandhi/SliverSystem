@@ -1,0 +1,773 @@
+/* TransitAccess WA — Standalone Responsive PWA Stylesheet
+ * Inherits AccessAI CSS variables from accessai-tabs.css & accessibility-settings.css
+ */
+
+.transit-page {
+  background:
+    linear-gradient(180deg, rgba(248, 250, 252, 0.99) 0%, rgba(238, 246, 255, 0.55) 340px, #ffffff 660px),
+    var(--bg);
+  color: var(--text);
+}
+
+.transit-main {
+  padding-top: calc(var(--header-height) + 34px);
+  padding-bottom: 76px;
+}
+
+.transit-shell {
+  width: 100%;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+/* Hero / Header Bar */
+.transit-hero {
+  padding-bottom: 28px;
+}
+
+.transit-hero-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.transit-hero-copy {
+  max-width: 780px;
+  display: grid;
+  gap: 10px;
+}
+
+.transit-kicker {
+  margin: 0;
+  color: var(--blue);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.transit-hero-copy h1 {
+  margin: 0;
+  font-size: clamp(2.35rem, calc(4vw * var(--a11y-font-scale, 1)), 3.75rem);
+  font-weight: 820;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  color: var(--text);
+}
+
+.transit-lead {
+  margin: 0;
+  color: var(--muted);
+  font-size: clamp(1rem, calc(1.18vw * var(--a11y-font-scale, 1)), 1.12rem);
+  line-height: 1.55;
+}
+
+.transit-report-trigger {
+  min-height: 52px;
+  padding: 12px 24px;
+  border: 1.5px solid #b91c1c;
+  border-radius: 999px;
+  background: #b91c1c;
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.94rem;
+  font-weight: 780;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  box-shadow: 0 12px 28px rgba(185, 28, 28, 0.2);
+  transition: background-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.transit-report-trigger:hover {
+  background: #991b1b;
+  transform: translateY(-1px);
+  box-shadow: 0 16px 34px rgba(153, 27, 27, 0.26);
+}
+
+.transit-report-trigger:focus-visible {
+  outline: 3px solid #ffbf47;
+  outline-offset: 3px;
+}
+
+/* 10-Second Mobility Profile Bar */
+.transit-profile-bar {
+  margin-bottom: 24px;
+  padding: 22px 24px;
+  border: 1px solid rgba(217, 222, 229, 0.9);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 14px 40px rgba(17, 19, 21, 0.05);
+  backdrop-filter: blur(12px);
+  display: grid;
+  gap: 18px;
+}
+
+.transit-profile-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.transit-profile-header h2 {
+  margin: 0;
+  font-size: 1.06rem;
+  font-weight: 800;
+}
+
+.transit-saved-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #e6f4ea;
+  color: #0d5c2f;
+  font-size: 0.8rem;
+  font-weight: 750;
+}
+
+.transit-profile-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.transit-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.transit-fieldset legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.transit-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.transit-chip {
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.transit-chip:hover {
+  border-color: var(--blue);
+  background: #f0f6ff;
+}
+
+.transit-chip.is-active {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: #ffffff;
+}
+
+.transit-chip:focus-visible {
+  outline: 3px solid #ffbf47;
+  outline-offset: 2px;
+}
+
+.transit-checks {
+  display: grid;
+  gap: 10px;
+}
+
+.transit-check-label {
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.92rem;
+  font-weight: 680;
+  cursor: pointer;
+}
+
+.transit-check-label input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--blue);
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+
+/* Trip Planner Form */
+.transit-planner-card {
+  margin-bottom: 24px;
+  padding: 20px 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 12px 36px rgba(17, 19, 21, 0.06);
+  display: grid;
+  gap: 14px;
+}
+
+.transit-form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: end;
+}
+
+.transit-field {
+  display: grid;
+  gap: 6px;
+}
+
+.transit-field label {
+  font-size: 0.84rem;
+  font-weight: 760;
+  color: var(--text);
+}
+
+.transit-field input,
+.transit-field select,
+.transit-field textarea {
+  min-height: 50px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 1.5px solid #b8c2ce;
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.96rem;
+}
+
+.transit-field input:focus-visible,
+.transit-field select:focus-visible,
+.transit-field textarea:focus-visible {
+  outline: 3px solid #ffbf47;
+  outline-offset: 2px;
+  border-color: var(--blue);
+}
+
+.transit-plan-btn {
+  min-height: 50px;
+  padding: 0 24px;
+  white-space: nowrap;
+}
+
+.transit-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.transit-preset-btn {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 680;
+  cursor: pointer;
+}
+
+.transit-preset-btn:hover {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+
+/* View Mode Bar */
+.transit-view-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.transit-view-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.transit-view-btn {
+  min-height: 48px;
+  padding: 8px 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 740;
+  cursor: pointer;
+}
+
+.transit-view-btn.is-active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.transit-data-badge {
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-weight: 650;
+}
+
+/* Main Workspace: Step-by-Step Text View + MapLibre Map */
+.transit-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.transit-workspace[data-view="text"] {
+  grid-template-columns: 1fr;
+}
+
+.transit-workspace[data-view="text"] .transit-map-panel {
+  display: none;
+}
+
+.transit-workspace[data-view="map"] {
+  grid-template-columns: 1fr;
+}
+
+.transit-workspace[data-view="map"] .transit-steps-panel {
+  order: 2;
+}
+
+.transit-panel {
+  border: 1px solid rgba(217, 222, 229, 0.9);
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 14px 42px rgba(17, 19, 21, 0.05);
+  padding: 22px;
+  display: grid;
+  gap: 16px;
+}
+
+.transit-steps-panel h2 {
+  margin: 0;
+  font-size: clamp(1.22rem, calc(1.55vw * var(--a11y-font-scale, 1)), 1.48rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.transit-route-banner {
+  padding: 14px 16px;
+  border-left: 4px solid #b45309;
+  border-radius: 10px;
+  background: #fffbeb;
+  color: #451a03;
+  font-size: 0.94rem;
+  font-weight: 680;
+  line-height: 1.45;
+}
+
+.transit-route-warnings {
+  display: grid;
+  gap: 8px;
+}
+
+.transit-warning-item {
+  padding: 12px 14px;
+  border-left: 4px solid #b91c1c;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #7f1d1d;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.transit-route-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.transit-metric-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #eef5ff;
+  color: #004499;
+  font-size: 0.84rem;
+  font-weight: 780;
+}
+
+.transit-metric-pill.is-verified {
+  background: #0d7a3f;
+  color: #ffffff;
+}
+
+.transit-step-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+}
+
+.transit-step-item {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  display: grid;
+  gap: 6px;
+}
+
+.transit-step-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.transit-step-mode {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.transit-step-meta {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.transit-step-item h3 {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.transit-step-item p {
+  margin: 0;
+  color: #374151;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+/* Map Panel */
+.transit-map-panel {
+  padding: 16px;
+  gap: 12px;
+}
+
+.transit-map-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.transit-map-header h2 {
+  margin: 0;
+  font-size: 1.06rem;
+}
+
+.transit-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px rgba(17, 19, 21, 0.35);
+}
+
+.legend-dot.is-ok { background: #0d7a3f; }
+.legend-dot.is-out { background: #b91c1c; }
+.legend-dot.is-ramp { background: #005fcc; }
+.legend-dot.is-barrier { background: #d97706; }
+
+.transit-map-canvas {
+  width: 100%;
+  height: 520px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  background: #e9eff6;
+  position: relative;
+}
+
+.transit-map-fallback {
+  padding: 24px;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  text-align: center;
+  color: var(--text);
+}
+
+.maplibregl-ctrl-attrib a {
+  text-decoration: underline;
+}
+
+/* Custom high-contrast MapLibre markers */
+.taw-marker {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 3px solid #ffffff;
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 0.82rem;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
+  cursor: pointer;
+}
+
+.taw-marker--ok { background: #0d7a3f; }
+.taw-marker--out { background: #b91c1c; }
+.taw-marker--barrier { background: #b45309; }
+.taw-marker--ramp {
+  width: 16px;
+  height: 16px;
+  background: #005fcc;
+  border-width: 2px;
+}
+
+/* Live Alerts & Barrier Feed */
+.transit-alerts-section {
+  margin-top: 28px;
+  display: grid;
+  gap: 14px;
+}
+
+.transit-alerts-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.transit-alerts-header h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.transit-alert-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.transit-alert-item {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--blue);
+  border-radius: 12px;
+  background: #ffffff;
+  display: grid;
+  gap: 6px;
+}
+
+.transit-alert-item.is-high {
+  border-left-color: #b91c1c;
+}
+
+.transit-alert-item.is-crowdsourced {
+  border-left-color: #b45309;
+  background: #fffdf5;
+}
+
+.transit-alert-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.transit-alert-item h3 {
+  margin: 0;
+  font-size: 0.98rem;
+}
+
+.transit-alert-item p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #374151;
+  line-height: 1.48;
+}
+
+/* Accessible Native <dialog> Modal for Report a Barrier */
+.transit-dialog {
+  width: min(540px, calc(100vw - 24px));
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  background: #ffffff;
+  color: var(--text);
+  box-shadow: 0 28px 80px rgba(17, 19, 21, 0.34);
+}
+
+.transit-dialog::backdrop {
+  background: rgba(16, 18, 20, 0.62);
+  backdrop-filter: blur(4px);
+}
+
+.transit-dialog-inner {
+  padding: 24px;
+  display: grid;
+  gap: 18px;
+}
+
+.transit-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.transit-dialog-header h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.transit-dialog-close {
+  min-width: 48px;
+  min-height: 48px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1.2rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.transit-barrier-types {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.transit-barrier-type-btn {
+  min-height: 58px;
+  padding: 10px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: #ffffff;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.transit-barrier-type-btn.is-active {
+  border-color: #b91c1c;
+  background: #b91c1c;
+  color: #ffffff;
+}
+
+.transit-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.transit-dialog-actions .button {
+  min-height: 48px;
+}
+
+@media (max-width: 1040px) {
+  .transit-profile-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .transit-form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .transit-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .transit-map-canvas {
+    height: 380px;
+  }
+}
+
+@media (max-width: 560px) {
+  .transit-barrier-types {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .transit-report-trigger,
+  .transit-chip {
+    transition: none;
+  }
+}

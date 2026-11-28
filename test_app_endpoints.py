@@ -18,7 +18,7 @@ class AppEndpointTests(unittest.TestCase):
         self.assertEqual(response.get_json()['status'], 'healthy')
 
     def test_current_static_routes(self):
-        for route in ('/', '/checker.html', '/learn.html', '/mission.html',
+        for route in ('/', '/transit.html', '/checker.html', '/learn.html', '/mission.html',
                       '/privacy.html', '/second-brain.html', '/second-brain-landing.html'):
             with self.subTest(route=route):
                 response = self.client.get(route)

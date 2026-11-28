@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="AccessAI helps people carry supported accessibility preferences across compatible websites and helps builders understand automatically detectable barriers.">
-  <meta property="og:title" content="AccessAI | Accessibility Preferences and Webpage Checker">
-  <meta property="og:description" content="Carry supported browsing preferences across compatible websites and review automated accessibility findings in plain English.">
+  <meta name="description" content="AccessAI builds practical accessibility tools: Second Brain for persistent digital browsing preferences and TransitAccess WA for step-free Seattle-area bus and rail routing.">
+  <meta property="og:title" content="AccessAI | Second Brain and TransitAccess WA">
+  <meta property="og:description" content="Carry supported browsing preferences across compatible websites with Second Brain, and plan guaranteed step-free bus and rail routes across Seattle with TransitAccess WA.">
   <meta name="theme-color" content="#ffffff">
   <meta name="color-scheme" content="light">
-  <title>AccessAI | Accessibility Preferences and Webpage Checker</title>
+  <title>AccessAI | Second Brain and TransitAccess WA</title>
   <link rel="icon" type="image/jpeg" href="./images/a11y.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,7 +32,7 @@
       </button>
       <div class="nav-menu" id="nav-menu">
         <a class="nav-link" href="second-brain.html">Second Brain</a>
-        <a class="nav-link" href="checker.html">Checker</a>
+        <a class="nav-link" href="transit.html">TransitAccess WA</a>
         <a class="nav-link" href="learn.html">Research</a>
         <a class="nav-link" href="mission.html">Our Mission</a>
         <a class="nav-status nav-status-link" href="second-brain.html#install">Get Second Brain</a>
@@ -45,7 +45,7 @@
       <div class="home-section-content home-hero-layout reveal">
         <div class="home-hero-copy">
           <h1 id="hero-title">AccessAI</h1>
-          <h2 class="home-hero-subheading">Make the web <span>accessible.</span></h2>
+          <h2 class="home-hero-subheading">Make the web &amp; world <span>accessible.</span></h2>
         </div>
         <div class="home-hero-tools">
           <a class="home-hero-tool home-hero-tool-brain" href="second-brain.html#install">
@@ -54,11 +54,11 @@
             <span class="home-hero-tool-copy">Carry your preferred text size, contrast, motion, and spacing across the web.</span>
             <span class="home-hero-tool-cue">Explore Second Brain <span aria-hidden="true">↗</span></span>
           </a>
-          <a class="home-hero-tool home-hero-tool-checker" href="checker.html">
-            <span class="home-hero-tool-audience">For builders</span>
-            <span class="home-hero-tool-name">Accessibility Checker</span>
-            <span class="home-hero-tool-copy">Scan a publicly accessible webpage for automated findings and practical next steps.</span>
-            <span class="home-hero-tool-cue">Try the Checker <span aria-hidden="true">↗</span></span>
+          <a class="home-hero-tool home-hero-tool-transit" href="transit.html">
+            <span class="home-hero-tool-audience">For commuters</span>
+            <span class="home-hero-tool-name">TransitAccess WA</span>
+            <span class="home-hero-tool-copy">Get guaranteed step-free bus and rail routes across Seattle with live elevator outage alerts and curb-cut mapping.</span>
+            <span class="home-hero-tool-cue">Launch TransitAccess <span aria-hidden="true">↗</span></span>
           </a>
         </div>
       </div>
@@ -159,20 +159,64 @@
       </div>
     </section>
 
-    <section class="home-screen home-checker-screen" id="checker" aria-labelledby="checker-title">
-      <div class="home-section-content home-centered reveal">
-        <p class="home-eyebrow">LIVE CHECKER</p>
-        <h2 id="checker-title">Accessibility issues, explained in plain English.</h2>
-        <p>Paste a public webpage link. The Checker runs automated accessibility tests, then uses AI to summarize verified findings and suggest next steps.</p>
-        <p class="home-checker-promise">Automated findings still need human review.</p>
-        <form class="home-checker-preview" id="home-checker-form" action="checker.html" method="get">
-          <label class="home-checker-preview-label" for="home-checker-url">Website URL</label>
-          <div class="home-checker-preview-row">
-            <input class="home-checker-preview-input" id="home-checker-url" name="url" type="text" inputmode="url" autocomplete="url" placeholder="https://example.com" required aria-describedby="home-checker-help">
-            <button class="home-checker-preview-button" type="submit">Scan</button>
+    <section class="home-screen home-transit-screen" id="transit-access" aria-labelledby="transit-title">
+      <div class="home-section-content home-transit-content reveal">
+        <div class="home-transit-copy">
+          <p class="home-eyebrow">OPEN SOURCE &middot; CIVIC TRANSIT TOOL</p>
+          <h2 id="transit-title">Step-free transit routing, verified in real time.</h2>
+          <p class="home-transit-lead">Mainstream map apps treat accessibility as a binary toggle&mdash;often stranding wheelchair users at broken station elevators or steep Seattle hills without curb cuts.</p>
+          <p class="home-transit-support">TransitAccess WA combines live Sound Transit &amp; King County Metro feeds with Seattle DOT curb-ramp data and crowdsourced barrier reports so every connection is verified before you leave.</p>
+          <a class="button primary home-transit-cta" href="transit.html">Open TransitAccess WA</a>
+        </div>
+
+        <div class="taw-preview" role="region" aria-label="Interactive TransitAccess WA route preview">
+          <div class="taw-preview-bar">
+            <span class="taw-preview-brand">
+              <span class="taw-live-dot" aria-hidden="true"></span>
+              TransitAccess WA &middot; Seattle
+            </span>
+            <span class="taw-preview-trip">Capitol Hill Station &rarr; Pioneer Square</span>
           </div>
-          <p class="home-checker-preview-help" id="home-checker-help">Results open in the full Checker report.</p>
-        </form>
+
+          <div class="taw-preview-body">
+            <div class="taw-profile-block">
+              <span class="taw-block-label" id="taw-profile-label">Mobility Profile</span>
+              <div class="taw-profile-group" role="group" aria-labelledby="taw-profile-label">
+                <button class="taw-profile-btn is-active" type="button" data-taw-profile="power" aria-pressed="true">
+                  Power Wheelchair (Max 5% Slope)
+                </button>
+                <button class="taw-profile-btn" type="button" data-taw-profile="manual" aria-pressed="false">
+                  Manual Wheelchair (Max 4% Slope)
+                </button>
+                <button class="taw-profile-btn" type="button" data-taw-profile="walker" aria-pressed="false">
+                  Walker / Rollator
+                </button>
+              </div>
+            </div>
+
+            <div class="taw-alert" role="status" aria-live="polite" id="taw-preview-alert">
+              <span class="taw-alert-badge">Live Alert</span>
+              <p id="taw-preview-alert-text">Capitol Hill South Elevator Out &mdash; Automatically rerouted via North Elevator &amp; Route 10</p>
+            </div>
+
+            <div class="taw-summary" aria-live="polite">
+              <div class="taw-summary-top">
+                <span class="taw-verified-pill">Verified Step-Free</span>
+                <span class="taw-summary-metrics" id="taw-preview-summary">24 min &middot; Verified Step-Free &middot; Max Incline: 4.1% &middot; 100% Curb Ramps</span>
+              </div>
+              <ol class="taw-leg-list" id="taw-preview-legs">
+                <li><strong>North Elevator (Operational)</strong> &mdash; Step-free entrance at Broadway &amp; E John St</li>
+                <li><strong>King County Metro Route 10</strong> &mdash; Low-floor ramp boarding at paved pad</li>
+                <li><strong>Pioneer Square Arrival</strong> &mdash; Continuous 4.1% max grade with SDOT curb ramps</li>
+              </ol>
+            </div>
+          </div>
+
+          <div class="taw-preview-footer">
+            <span>Live Sound Transit, Metro &amp; SDOT data ready</span>
+            <a class="taw-preview-link" href="transit.html">Launch full map <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -210,7 +254,7 @@
       <div class="home-section-content reveal">
         <p class="home-eyebrow">About</p>
         <h2 id="founder-title">Why I'm building this</h2>
-        <p>I'm a high school student building at the intersection of accessibility and computer science, informed by public policy and responsible-AI research. AccessAI began with a practical question: why should people repeat the same personal setup on every website while builders struggle to prioritize technical accessibility reports?</p>
+        <p>I'm a high school student building at the intersection of accessibility and computer science, informed by public policy and responsible-AI research. AccessAI began with a practical question: why should people repeat the same personal setup on every website, or risk getting stranded by broken station elevators and missing curb cuts in the physical world?</p>
         <figure class="home-founder-portrait">
           <img src="./images/founder-portrait.png" alt="Portrait of the AccessAI founder wearing a NASCAR Racing shirt." width="1024" height="1536" loading="lazy">
         </figure>
@@ -225,7 +269,7 @@
         <div class="home-try-heading">
           <p class="home-eyebrow">Try it out</p>
           <h2 id="try-title">Choose the AccessAI tool you need right now.</h2>
-          <p>Install Second Brain for browsing preferences, or run a quick accessibility check before your next review.</p>
+          <p>Install Second Brain for persistent browsing preferences, or launch TransitAccess WA for step-free Seattle transit routing.</p>
         </div>
 
         <div class="home-try-grid">
@@ -237,12 +281,20 @@
             <a class="button primary home-try-button" href="https://chromewebstore.google.com/detail/second-brain/doodbhenooojmhdjapkfokajbmbmnhkb" target="_blank" rel="noopener">Install for Chrome or Edge</a>
           </article>
 
-          <article class="home-try-card home-try-card-checker">
-            <span class="home-try-card-icon" aria-hidden="true">?</span>
-            <p class="home-eyebrow">Accessibility Checker</p>
-            <h3>Scan a webpage</h3>
-            <p>Paste a public page URL and get plain-English explanations of automated findings, why they matter, and what to review next.</p>
-            <a class="button secondary home-try-button" href="checker.html">Try the checker</a>
+          <article class="home-try-card home-try-card-transit">
+            <span class="home-try-card-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                <path d="M4 17h16"></path>
+                <path d="M6 17V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v10"></path>
+                <path d="M6 12h12"></path>
+                <circle cx="9" cy="14.5" r="0.8" fill="currentColor"></circle>
+                <circle cx="15" cy="14.5" r="0.8" fill="currentColor"></circle>
+              </svg>
+            </span>
+            <p class="home-eyebrow">Seattle &amp; Puget Sound</p>
+            <h3>TransitAccess WA</h3>
+            <p>Plan door-to-door step-free bus and Link Light Rail trips with live elevator alerts, slope limits, and crowdsourced barrier reports.</p>
+            <a class="button secondary home-try-button" href="transit.html">Plan a step-free route</a>
           </article>
         </div>
       </div>
@@ -258,5 +310,70 @@
   <script src="https://unpkg.com/lenis@1.3.26/dist/lenis.min.js"></script>
   <script src="./scripts/page-transitions.js?v=4"></script>
   <script src="./scripts/accessibility-settings.js?v=10"></script>
+  <script>
+    (() => {
+      const profiles = {
+        power: {
+          alert: 'Capitol Hill South Elevator Out \u2014 Automatically rerouted via North Elevator & Route 10',
+          summary: '24 min \u00b7 Verified Step-Free \u00b7 Max Incline: 4.1% \u00b7 100% Curb Ramps',
+          legs: [
+            ['North Elevator (Operational)', 'Step-free entrance at Broadway & E John St'],
+            ['King County Metro Route 10', 'Low-floor ramp boarding at paved pad'],
+            ['Pioneer Square Arrival', 'Continuous 4.1% max grade with SDOT curb ramps']
+          ]
+        },
+        manual: {
+          alert: 'Capitol Hill South Elevator Out \u2014 Automatically rerouted via North Elevator & flat E Pine corridor',
+          summary: '27 min \u00b7 Verified Step-Free \u00b7 Max Incline: 3.6% \u00b7 100% Curb Ramps',
+          legs: [
+            ['North Elevator (Operational)', 'Level plaza access from Nagle Pl avoiding 6% grade'],
+            ['1 Line Southbound (Verified)', 'Level boarding to Pioneer Square North Mezzanine'],
+            ['3rd Ave & Yesler Arrival', '3.6% max slope with SDOT tactile curb ramps']
+          ]
+        },
+        walker: {
+          alert: 'Capitol Hill South Elevator Out \u2014 Automatically rerouted via North Elevator & Broadway ramp',
+          summary: '22 min \u00b7 Verified Step-Free \u00b7 Max Incline: 4.8% \u00b7 Rest Benches Mapped',
+          legs: [
+            ['North Elevator (Operational)', 'Short 85m level walk with covered seating'],
+            ['King County Metro Route 10', 'Kneeling bus with paved boarding pad'],
+            ['Pioneer Square Arrival', '4.8% max grade with wide sidewalks & benches']
+          ]
+        }
+      };
+
+      const buttons = Array.from(document.querySelectorAll('[data-taw-profile]'));
+      const alertText = document.getElementById('taw-preview-alert-text');
+      const summaryEl = document.getElementById('taw-preview-summary');
+      const legsEl = document.getElementById('taw-preview-legs');
+      if (!buttons.length || !alertText || !summaryEl || !legsEl) return;
+
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.tawProfile;
+          const data = profiles[key];
+          if (!data) return;
+
+          buttons.forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-pressed', String(active));
+          });
+
+          alertText.textContent = data.alert;
+          summaryEl.textContent = data.summary;
+          legsEl.innerHTML = '';
+          data.legs.forEach(([title, detail]) => {
+            const li = document.createElement('li');
+            const strong = document.createElement('strong');
+            strong.textContent = title;
+            li.appendChild(strong);
+            li.appendChild(document.createTextNode(` \u2014 ${detail}`));
+            legsEl.appendChild(li);
+          });
+        });
+      });
+    })();
+  </script>
 </body>
 </html>

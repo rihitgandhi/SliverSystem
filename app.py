@@ -179,9 +179,17 @@ def about_page():
 def mission_page():
     return send_from_directory('.', 'mission.html')
 
+@app.route('/transit.html')
+def transit_page():
+    return send_from_directory('.', 'transit.html')
+
+@app.route('/manifest.webmanifest')
+def manifest_file():
+    return send_from_directory('.', 'manifest.webmanifest', mimetype='application/manifest+json')
+
 @app.route('/checker.html')
 def checker_page():
-    return send_from_directory('.', 'checker.html')
+    return send_from_directory('.', 'transit.html')
 
 @app.route('/privacy.html')
 def privacy_page():
