@@ -15,10 +15,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="https://unpkg.com/lenis@1.3.26/dist/lenis.css">
   <link rel="stylesheet" href="./styles/accessai-tabs.css?v=69">
   <link rel="stylesheet" href="./styles/accessibility-settings.css?v=8">
-  <link rel="stylesheet" href="./styles/transit.css?v=1">
+  <link rel="stylesheet" href="./styles/transit.css?v=3">
 </head>
 <body class="transit-page">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -143,6 +144,7 @@
         <div class="transit-presets" aria-label="Example Washington trips">
           <span>Quick WA examples (or type any address above):</span>
           <button class="transit-preset-btn" type="button" data-origin="Capitol Hill Station" data-dest="Downtown Seattle / Pioneer Square">Capitol Hill &rarr; Pioneer Square</button>
+          <button class="transit-preset-btn" type="button" data-origin="UW Medical Center" data-dest="Westlake Station">UW Medical Center &rarr; Westlake</button>
           <button class="transit-preset-btn" type="button" data-origin="Bellevue Transit Center" data-dest="Space Needle">Bellevue &rarr; Space Needle</button>
           <button class="transit-preset-btn" type="button" data-origin="Tacoma Dome Station" data-dest="Sea-Tac Airport">Tacoma &rarr; Sea-Tac</button>
           <button class="transit-preset-btn" type="button" data-origin="Spokane, WA" data-dest="Olympia, WA">Spokane &rarr; Olympia</button>
@@ -162,7 +164,7 @@
       <!-- Visually-hidden assertive announcer for barrier reports -->
       <div id="transit-live-announcer" class="visually-hidden" role="status" aria-live="assertive"></div>
 
-      <!-- Main Workspace: Screen-Reader Step-by-Step View + MapLibre GL JS Map -->
+      <!-- Main Workspace: Screen-Reader Step-by-Step View + Interactive Map -->
       <div class="transit-workspace" id="transit-workspace" data-view="split">
         <section class="transit-panel transit-steps-panel" aria-labelledby="route-summary-heading" aria-live="polite">
           <h2 id="route-summary-heading">Verified Step-Free Itinerary</h2>
@@ -177,18 +179,19 @@
         <section class="transit-panel transit-map-panel" aria-labelledby="map-panel-heading">
           <div class="transit-map-header">
             <h2 id="map-panel-heading">Washington Accessibility Map</h2>
-            <div class="transit-map-legend" aria-label="Map legend">
-              <span class="legend-item"><span class="legend-dot is-ok" aria-hidden="true"></span>Working Elevator</span>
-              <span class="legend-item"><span class="legend-dot is-out" aria-hidden="true"></span>Elevator Out</span>
-              <span class="legend-item"><span class="legend-dot is-ramp" aria-hidden="true"></span>SDOT Curb Ramp</span>
-              <span class="legend-item"><span class="legend-dot is-barrier" aria-hidden="true"></span>Reported Barrier</span>
+            <div class="transit-map-controls" role="group" aria-label="Map navigation controls">
+              <button class="transit-map-ctrl-btn" id="map-zoom-in" type="button" aria-label="Zoom in">+</button>
+              <button class="transit-map-ctrl-btn" id="map-zoom-out" type="button" aria-label="Zoom out">&minus;</button>
+              <button class="transit-map-ctrl-btn" id="map-recenter" type="button" aria-label="Recenter map on route">Recenter</button>
             </div>
           </div>
-          <div id="transit-map" class="transit-map-canvas" role="region" aria-label="Interactive MapLibre map of Washington showing step-free routes, elevator status, and curb ramps">
-            <div class="transit-map-fallback" id="transit-map-fallback">
-              <p>Loading interactive Washington map&hellip; Use the Screen-Reader Step-by-Step View at any time for full turn-by-turn accessible directions.</p>
-            </div>
+          <div class="transit-map-legend" role="group" aria-label="Toggle map accessibility layers">
+            <button class="legend-toggle" type="button" data-layer="elev-ok" aria-pressed="true"><span class="legend-dot is-ok" aria-hidden="true"></span>Working Elevator</button>
+            <button class="legend-toggle" type="button" data-layer="elev-out" aria-pressed="true"><span class="legend-dot is-out" aria-hidden="true"></span>Elevator Out</button>
+            <button class="legend-toggle" type="button" data-layer="curb-ramp" aria-pressed="true"><span class="legend-dot is-ramp" aria-hidden="true"></span>SDOT Curb Ramp</button>
+            <button class="legend-toggle" type="button" data-layer="barrier" aria-pressed="true"><span class="legend-dot is-barrier" aria-hidden="true"></span>Reported Barrier</button>
           </div>
+          <div id="transit-map" class="transit-map-canvas" tabindex="0" role="region" aria-label="Interactive map of Washington showing step-free routes, elevator status, curb ramps, and reported barriers"></div>
         </section>
       </div>
 
@@ -247,26 +250,33 @@
   </footer>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/lenis@1.3.26/dist/lenis.min.js"></script>
   <script src="./scripts/page-transitions.js?v=4"></script>
   <script src="./scripts/accessibility-settings.js?v=10"></script>
   <script src="./js/transit-routing.js?v=2"></script>
+  <script src="./js/transit-map.js?v=1"></script>
   <script>
     (() => {
       'use strict';
 
       const Routing = window.TransitAccessRouting;
+      const MapLib = window.TransitAccessMap;
       if (!Routing) return;
 
       let profile = Routing.loadMobilityProfile();
       let selectedBarrierType = 'Broken Elevator';
-      let map = null;
-      let mapLoaded = false;
-      let activeMarkers = [];
+      let mapController = null;
       let latestRoute = null;
       let latestCurbRamps = null;
       let latestAlerts = [];
       let suggestTimer = null;
+      const visibleLayers = {
+        'elev-ok': true,
+        'elev-out': true,
+        'curb-ramp': true,
+        barrier: true
+      };
 
       const els = {
         deviceButtons: Array.from(document.querySelectorAll('[data-device]')),
@@ -283,6 +293,11 @@
         waDatalist: document.getElementById('wa-places'),
         presetButtons: Array.from(document.querySelectorAll('.transit-preset-btn')),
         viewButtons: Array.from(document.querySelectorAll('[data-view-mode]')),
+        legendButtons: Array.from(document.querySelectorAll('.legend-toggle[data-layer]')),
+        zoomInBtn: document.getElementById('map-zoom-in'),
+        zoomOutBtn: document.getElementById('map-zoom-out'),
+        recenterBtn: document.getElementById('map-recenter'),
+        dataStatus: document.getElementById('data-source-status'),
         workspace: document.getElementById('transit-workspace'),
         routeHeading: document.getElementById('route-summary-heading'),
         routeBanner: document.getElementById('route-reroute-banner'),
@@ -300,8 +315,7 @@
         barrierTypeBtns: Array.from(document.querySelectorAll('[data-barrier-type]')),
         barrierLocation: document.getElementById('barrier-location'),
         barrierNote: document.getElementById('barrier-note'),
-        mapContainer: document.getElementById('transit-map'),
-        mapFallback: document.getElementById('transit-map-fallback')
+        mapContainer: document.getElementById('transit-map')
       };
 
       function announce(message) {
@@ -455,188 +469,33 @@
       }
 
       function initMap() {
-        if (!els.mapContainer || typeof window.maplibregl === 'undefined') {
-          if (els.mapFallback) {
-            els.mapFallback.innerHTML = '<p>Interactive map library unavailable offline. Full turn-by-turn accessible routing is active in the Step-by-Step View.</p>';
-          }
-          return;
-        }
-
-        try {
-          map = new window.maplibregl.Map({
-            container: 'transit-map',
-            center: Routing.DEFAULT_CONFIG.seattleCenter,
-            zoom: 12.6,
-            style: {
-              version: 8,
-              sources: {
-                osm: {
-                  type: 'raster',
-                  tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-                  tileSize: 256,
-                  attribution: '&copy; OpenStreetMap contributors'
-                }
-              },
-              layers: [
-                {
-                  id: 'osm-tiles',
-                  type: 'raster',
-                  source: 'osm',
-                  minzoom: 0,
-                  maxzoom: 19
-                }
-              ]
+        if (!els.mapContainer || !MapLib) return;
+        mapController = MapLib.createMapController({
+          container: els.mapContainer,
+          center: Routing.DEFAULT_CONFIG.seattleCenter,
+          zoom: 12.6,
+          onEngineReady: (activeEngine) => {
+            if (els.dataStatus) {
+              const modeLabel = activeEngine === 'leaflet' ? '2D Raster Map' : 'WebGL Vector/Raster Map';
+              els.dataStatus.textContent = `Washington Statewide Routing \u00b7 ${modeLabel} \u00b7 OSM, OSRM, GTFS-RT & OTP2`;
             }
-          });
-
-          map.addControl(new window.maplibregl.NavigationControl(), 'top-right');
-
-          map.on('load', () => {
-            mapLoaded = true;
-            if (els.mapFallback) els.mapFallback.style.display = 'none';
-            map.addSource('step-free-route', {
-              type: 'geojson',
-              data: { type: 'FeatureCollection', features: [] }
-            });
-            map.addLayer({
-              id: 'step-free-route-casing',
-              type: 'line',
-              source: 'step-free-route',
-              paint: {
-                'line-color': '#ffffff',
-                'line-width': 9,
-                'line-opacity': 0.9
-              }
-            });
-            map.addLayer({
-              id: 'step-free-route-line',
-              type: 'line',
-              source: 'step-free-route',
-              paint: {
-                'line-color': '#005fcc',
-                'line-width': 5
-              }
-            });
-            renderMapData();
-          });
-        } catch (_) {
-          if (els.mapFallback) {
-            els.mapFallback.innerHTML = '<p>WebGL map could not initialize in this browser. Full turn-by-turn accessible routing is available in the Step-by-Step View.</p>';
+            renderMapData(true);
           }
-        }
+        });
+        mapController.init();
       }
 
-      function renderMapData() {
-        if (!map || !mapLoaded) return;
-
-        activeMarkers.forEach((m) => m.remove());
-        activeMarkers = [];
-
-        // Update route line & A/B endpoint markers
-        if (latestRoute && Array.isArray(latestRoute.coordinates) && latestRoute.coordinates.length >= 2) {
-          const source = map.getSource('step-free-route');
-          if (source) {
-            source.setData({
-              type: 'Feature',
-              properties: { title: latestRoute.title },
-              geometry: {
-                type: 'LineString',
-                coordinates: latestRoute.coordinates
-              }
-            });
-          }
-
-          if (latestRoute.origin && Array.isArray(latestRoute.origin.coords)) {
-            const aEl = document.createElement('button');
-            aEl.type = 'button';
-            aEl.className = 'taw-marker taw-marker--endpoint';
-            aEl.textContent = 'A';
-            aEl.setAttribute('aria-label', `Origin: ${latestRoute.origin.name}`);
-            const aPopup = new window.maplibregl.Popup({ offset: 18 }).setHTML(
-              `<strong>Origin</strong><br><span>${latestRoute.origin.name}</span>`
-            );
-            activeMarkers.push(
-              new window.maplibregl.Marker({ element: aEl }).setLngLat(latestRoute.origin.coords).setPopup(aPopup).addTo(map)
-            );
-          }
-
-          if (latestRoute.destination && Array.isArray(latestRoute.destination.coords)) {
-            const bEl = document.createElement('button');
-            bEl.type = 'button';
-            bEl.className = 'taw-marker taw-marker--endpoint taw-marker--dest';
-            bEl.textContent = 'B';
-            bEl.setAttribute('aria-label', `Destination: ${latestRoute.destination.name}`);
-            const bPopup = new window.maplibregl.Popup({ offset: 18 }).setHTML(
-              `<strong>Destination</strong><br><span>${latestRoute.destination.name}</span>`
-            );
-            activeMarkers.push(
-              new window.maplibregl.Marker({ element: bEl }).setLngLat(latestRoute.destination.coords).setPopup(bPopup).addTo(map)
-            );
-          }
-
-          const bounds = latestRoute.coordinates.reduce(
-            (b, coord) => b.extend(coord),
-            new window.maplibregl.LngLatBounds(latestRoute.coordinates[0], latestRoute.coordinates[0])
-          );
-          map.fitBounds(bounds, { padding: 60, maxZoom: 14.8, duration: 450 });
-        }
-
-        // Station elevator markers
-        Routing.SEATTLE_ELEVATORS.forEach((elev) => {
-          const isOut = elev.status === 'out-of-service';
-          const el = document.createElement('button');
-          el.type = 'button';
-          el.className = 'taw-marker ' + (isOut ? 'taw-marker--out' : 'taw-marker--ok');
-          el.textContent = isOut ? '!' : '\u2713';
-          el.setAttribute('aria-label', `${elev.name}: ${isOut ? 'Out of service' : 'Operational'}`);
-
-          const popup = new window.maplibregl.Popup({ offset: 18 }).setHTML(
-            `<strong>${elev.name}</strong><br><span>${elev.detail}</span><br><small>${elev.updatedAt}</small>`
-          );
-          const marker = new window.maplibregl.Marker({ element: el })
-            .setLngLat(elev.coords)
-            .setPopup(popup)
-            .addTo(map);
-          activeMarkers.push(marker);
+      function renderMapData(shouldFitBounds) {
+        if (!mapController) return;
+        mapController.render({
+          route: latestRoute,
+          elevators: Routing.SEATTLE_ELEVATORS,
+          curbRamps: latestCurbRamps,
+          alerts: latestAlerts,
+          visibleLayers,
+          profile,
+          fitBounds: shouldFitBounds !== false
         });
-
-        // SDOT Curb Ramp markers
-        if (latestCurbRamps && Array.isArray(latestCurbRamps.features)) {
-          latestCurbRamps.features.forEach((feat) => {
-            const props = feat.properties || {};
-            const el = document.createElement('button');
-            el.type = 'button';
-            el.className = 'taw-marker taw-marker--ramp';
-            el.setAttribute('aria-label', `SDOT Curb Ramp at ${props.location}`);
-            const popup = new window.maplibregl.Popup({ offset: 12 }).setHTML(
-              `<strong>SDOT Curb Ramp</strong><br><span>${props.location}</span><br><small>Running slope: ${props.runningSlopePct}% &middot; ADA Compliant</small>`
-            );
-            const marker = new window.maplibregl.Marker({ element: el })
-              .setLngLat(feat.geometry.coordinates)
-              .setPopup(popup)
-              .addTo(map);
-            activeMarkers.push(marker);
-          });
-        }
-
-        // Crowdsourced barrier markers
-        latestAlerts
-          .filter((a) => a.source === 'crowdsourced' && Array.isArray(a.coords))
-          .forEach((barrier) => {
-            const el = document.createElement('button');
-            el.type = 'button';
-            el.className = 'taw-marker taw-marker--barrier';
-            el.textContent = '!';
-            el.setAttribute('aria-label', `Reported barrier: ${barrier.title}`);
-            const popup = new window.maplibregl.Popup({ offset: 18 }).setHTML(
-              `<strong>${barrier.title}</strong><br><span>${barrier.detail}</span>`
-            );
-            const marker = new window.maplibregl.Marker({ element: el })
-              .setLngLat(barrier.coords)
-              .setPopup(popup)
-              .addTo(map);
-            activeMarkers.push(marker);
-          });
       }
 
       async function updateRoute() {
@@ -772,6 +631,36 @@
         });
       });
 
+      // Map navigation controls (Zoom In, Zoom Out, Recenter)
+      if (els.zoomInBtn) {
+        els.zoomInBtn.addEventListener('click', () => {
+          if (mapController) mapController.zoomIn();
+        });
+      }
+      if (els.zoomOutBtn) {
+        els.zoomOutBtn.addEventListener('click', () => {
+          if (mapController) mapController.zoomOut();
+        });
+      }
+      if (els.recenterBtn) {
+        els.recenterBtn.addEventListener('click', () => {
+          if (mapController) mapController.fitToActiveRoute();
+          announce('Map recentered on active route.');
+        });
+      }
+
+      // Interactive Legend Layer Toggles
+      els.legendButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const layerKey = btn.dataset.layer;
+          if (!layerKey) return;
+          visibleLayers[layerKey] = !visibleLayers[layerKey];
+          btn.setAttribute('aria-pressed', String(visibleLayers[layerKey]));
+          renderMapData(false);
+          announce(`${btn.textContent.trim()} layer ${visibleLayers[layerKey] ? 'shown' : 'hidden'}.`);
+        });
+      });
+
       // View mode toggle (Split / Screen-Reader Text-Only / Map Focus)
       els.viewButtons.forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -782,8 +671,11 @@
             b.classList.toggle('is-active', active);
             b.setAttribute('aria-pressed', String(active));
           });
-          if (map && mode !== 'text') {
-            window.setTimeout(() => map.resize(), 80);
+          if (mapController && mode !== 'text') {
+            window.setTimeout(() => {
+              mapController.resize();
+              mapController.fitToActiveRoute();
+            }, 90);
           }
         });
       });

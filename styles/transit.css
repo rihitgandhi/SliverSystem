@@ -547,7 +547,7 @@
 
 /* Map Panel */
 .transit-map-panel {
-  padding: 16px;
+  padding: 18px;
   gap: 12px;
 }
 
@@ -561,22 +561,85 @@
 
 .transit-map-header h2 {
   margin: 0;
-  font-size: 1.06rem;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.transit-map-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.transit-map-ctrl-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.transit-map-ctrl-btn:hover {
+  border-color: var(--blue);
+  background: #eef5ff;
+  color: var(--blue);
+}
+
+.transit-map-ctrl-btn:focus-visible {
+  outline: 3px solid #ffbf47;
+  outline-offset: 2px;
 }
 
 .transit-map-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px;
   font-size: 0.8rem;
   font-weight: 700;
-  color: var(--muted);
 }
 
-.legend-item {
+.legend-toggle {
+  min-height: 40px;
+  padding: 5px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 720;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
+  cursor: pointer;
+  transition: border-color 150ms ease, opacity 150ms ease, background-color 150ms ease;
+}
+
+.legend-toggle:hover {
+  border-color: var(--blue);
+  background: #f5f9ff;
+}
+
+.legend-toggle[aria-pressed="false"] {
+  opacity: 0.52;
+  background: var(--surface);
+  text-decoration: line-through;
+}
+
+.legend-toggle:focus-visible {
+  outline: 3px solid #ffbf47;
+  outline-offset: 2px;
 }
 
 .legend-dot {
@@ -596,11 +659,15 @@
 .transit-map-canvas {
   width: 100%;
   height: 520px;
-  border-radius: 12px;
+  border-radius: 14px;
   border: 1px solid var(--line);
   overflow: hidden;
   background: #e9eff6;
   position: relative;
+}
+
+.transit-workspace[data-view="map"] .transit-map-canvas {
+  height: clamp(560px, 72vh, 760px);
 }
 
 .transit-map-fallback {
@@ -612,8 +679,14 @@
   color: var(--text);
 }
 
-.maplibregl-ctrl-attrib a {
+.maplibregl-ctrl-attrib a,
+.leaflet-control-attribution a {
   text-decoration: underline;
+}
+
+.taw-leaflet-icon-wrapper {
+  background: transparent;
+  border: 0;
 }
 
 /* Custom high-contrast MapLibre markers */
