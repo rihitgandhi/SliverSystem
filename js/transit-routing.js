@@ -209,7 +209,7 @@
           },
           description_text: {
             translation: [{
-              text: 'The South Entrance elevator at E Denny Way is temporarily out of service. TransitAccess WA automatically reroutes via the operational North Elevator at Broadway & E John St.',
+              text: 'The South Entrance elevator at E Denny Way is temporarily out of service. Map automatically reroutes via the operational North Elevator at Broadway & E John St.',
               language: 'en'
             }]
           },
@@ -332,7 +332,7 @@
       id: 'user-barrier-' + Date.now(),
       type: report.type || 'Broken Elevator',
       location: locationText || matched.name,
-      note: (report.note || '').trim() || 'Reported by a Washington commuter via TransitAccess WA.',
+      note: (report.note || '').trim() || 'Reported by a Washington commuter via Map.',
       coords: Array.isArray(report.coords) && report.coords.length === 2
         ? report.coords
         : [matched.coords[0] + 0.0005, matched.coords[1] - 0.0003],
