@@ -20,7 +20,9 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const PROFILE_STORAGE_KEY = 'transitAccessWA.profile.v1';
+  const PROFILES_STORAGE_KEY = 'transitaccess_profiles_v1';
+  const PROFILE_STORAGE_KEY = 'transitaccess_profile_v1';
+  const LEGACY_PROFILE_STORAGE_KEY = 'transitAccessWA.profile.v1';
   const BARRIERS_STORAGE_KEY = 'transitAccessWA.barriers.v1';
 
   // Washington State bounding box: west, north, east, south
@@ -38,11 +40,23 @@
     seattleCenter: [-122.3321, 47.6062]
   };
 
+  const SLOPE_LABELS = {
+    4: '4% Flat',
+    7: '7% Moderate',
+    10: '10% Steep'
+  };
+
   const DEFAULT_PROFILE = {
+    fullName: '',
+    completed: false,
     device: 'power-chair',
     maxSlope: 4,
     requireCurbCuts: true,
-    pavedPadsOnly: true
+    pavedPadsOnly: true,
+    avoidStairs: true,
+    pace: 'standard',
+    voiceGuidance: false,
+    highContrast: false
   };
 
   const DEVICE_META = {
@@ -50,25 +64,43 @@
       label: 'Power Chair',
       recommendedMaxSlope: 5,
       walkSpeedMps: 1.35,
+      defaultAvoidStairs: true,
       note: 'Prioritizes level Link Light Rail boarding, operational elevators, and paved bus ramps.'
     },
     'manual-chair': {
       label: 'Manual Chair',
       recommendedMaxSlope: 4,
       walkSpeedMps: 1.05,
+      defaultAvoidStairs: true,
       note: 'Avoids grades over 4% and routes around steep hills.'
     },
     walker: {
       label: 'Walker',
       recommendedMaxSlope: 7,
       walkSpeedMps: 0.95,
+      defaultAvoidStairs: true,
       note: 'Prefers shorter walking segments, continuous sidewalks, and stops with seating.'
     },
     stroller: {
       label: 'Stroller',
       recommendedMaxSlope: 7,
       walkSpeedMps: 1.25,
+      defaultAvoidStairs: true,
       note: 'Ensures step-free station access, working elevators, and curb cuts at every crossing.'
+    },
+    'cane-low-vision': {
+      label: 'Cane / Low Vision',
+      recommendedMaxSlope: 7,
+      walkSpeedMps: 1.05,
+      defaultAvoidStairs: false,
+      note: 'Highlights tactile curb ramps, detectable warnings, and audio turn-by-turn guidance.'
+    },
+    walking: {
+      label: 'Walking / No Device',
+      recommendedMaxSlope: 10,
+      walkSpeedMps: 1.35,
+      defaultAvoidStairs: false,
+      note: 'Flexible pedestrian routing with optional stair avoidance, slope limits, and transfer buffers.'
     }
   };
 
@@ -278,31 +310,140 @@
     return null;
   }
 
+  function normalizeNameKey(fullName) {
+    return String(fullName || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  }
+
+  function normalizeProfile(input, fallbackCompleted) {
+    const src = input && typeof input === 'object' ? input : {};
+    const device = DEVICE_META[src.device] ? src.device : DEFAULT_PROFILE.device;
+    const deviceMeta = DEVICE_META[device] || DEVICE_META['power-chair'];
+    return {
+      fullName: String(src.fullName || '').trim(),
+      completed: typeof src.completed === 'boolean' ? src.completed : Boolean(fallbackCompleted),
+      device,
+      maxSlope: [4, 7, 10].includes(Number(src.maxSlope)) ? Number(src.maxSlope) : DEFAULT_PROFILE.maxSlope,
+      requireCurbCuts: typeof src.requireCurbCuts === 'boolean' ? src.requireCurbCuts : DEFAULT_PROFILE.requireCurbCuts,
+      pavedPadsOnly: typeof src.pavedPadsOnly === 'boolean' ? src.pavedPadsOnly : DEFAULT_PROFILE.pavedPadsOnly,
+      avoidStairs: typeof src.avoidStairs === 'boolean' ? src.avoidStairs : Boolean(deviceMeta.defaultAvoidStairs),
+      pace: src.pace === 'extra-transfer' ? 'extra-transfer' : 'standard',
+      voiceGuidance: Boolean(src.voiceGuidance),
+      highContrast: Boolean(src.highContrast),
+      updatedAt: src.updatedAt || null
+    };
+  }
+
+  function loadSavedProfiles() {
+    const storage = getStorage();
+    if (!storage) return {};
+    try {
+      const raw = storage.getItem(PROFILES_STORAGE_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        const map = {};
+        parsed.forEach((item) => {
+          const key = normalizeNameKey(item && item.fullName);
+          if (key) map[key] = normalizeProfile(item, true);
+        });
+        return map;
+      }
+      if (parsed && typeof parsed === 'object') {
+        const map = {};
+        Object.keys(parsed).forEach((k) => {
+          const item = parsed[k];
+          const key = normalizeNameKey((item && item.fullName) || k);
+          if (key) map[key] = normalizeProfile(Object.assign({ fullName: k }, item), true);
+        });
+        return map;
+      }
+      return {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function findProfileByName(fullName) {
+    const key = normalizeNameKey(fullName);
+    if (!key) return null;
+    const profiles = loadSavedProfiles();
+    if (profiles[key]) {
+      return normalizeProfile(profiles[key], true);
+    }
+    // Scan all saved entries as a defensive fallback
+    for (const entryKey of Object.keys(profiles)) {
+      const entry = profiles[entryKey];
+      if (normalizeNameKey(entry.fullName) === key) {
+        return normalizeProfile(entry, true);
+      }
+    }
+    return null;
+  }
+
+  function saveNamedProfile(fullName, profile) {
+    const cleanName = String(fullName || (profile && profile.fullName) || '').trim();
+    const key = normalizeNameKey(cleanName);
+    const normalized = normalizeProfile(
+      Object.assign({}, profile, {
+        fullName: cleanName,
+        completed: true,
+        updatedAt: new Date().toISOString()
+      }),
+      true
+    );
+
+    const storage = getStorage();
+    if (storage) {
+      if (key) {
+        const profiles = loadSavedProfiles();
+        profiles[key] = normalized;
+        try {
+          storage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(profiles));
+        } catch (_) {}
+      }
+      try {
+        storage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(normalized));
+      } catch (_) {}
+    }
+    return normalized;
+  }
+
+  function hasCompletedProfile() {
+    const storage = getStorage();
+    if (!storage) return false;
+    try {
+      const raw = storage.getItem(PROFILE_STORAGE_KEY);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      return Boolean(parsed && parsed.completed === true);
+    } catch (_) {
+      return false;
+    }
+  }
+
   function loadMobilityProfile() {
     const storage = getStorage();
     if (!storage) return Object.assign({}, DEFAULT_PROFILE);
     try {
       const raw = storage.getItem(PROFILE_STORAGE_KEY);
-      if (!raw) return Object.assign({}, DEFAULT_PROFILE);
-      const parsed = JSON.parse(raw);
-      return {
-        device: DEVICE_META[parsed.device] ? parsed.device : DEFAULT_PROFILE.device,
-        maxSlope: [4, 7, 10].includes(Number(parsed.maxSlope)) ? Number(parsed.maxSlope) : DEFAULT_PROFILE.maxSlope,
-        requireCurbCuts: typeof parsed.requireCurbCuts === 'boolean' ? parsed.requireCurbCuts : DEFAULT_PROFILE.requireCurbCuts,
-        pavedPadsOnly: typeof parsed.pavedPadsOnly === 'boolean' ? parsed.pavedPadsOnly : DEFAULT_PROFILE.pavedPadsOnly
-      };
+      if (raw) {
+        return normalizeProfile(JSON.parse(raw), false);
+      }
+      const legacyRaw = storage.getItem(LEGACY_PROFILE_STORAGE_KEY);
+      if (legacyRaw) {
+        return normalizeProfile(JSON.parse(legacyRaw), false);
+      }
+      return Object.assign({}, DEFAULT_PROFILE);
     } catch (_) {
       return Object.assign({}, DEFAULT_PROFILE);
     }
   }
 
   function saveMobilityProfile(profile) {
-    const normalized = {
-      device: DEVICE_META[profile.device] ? profile.device : DEFAULT_PROFILE.device,
-      maxSlope: [4, 7, 10].includes(Number(profile.maxSlope)) ? Number(profile.maxSlope) : DEFAULT_PROFILE.maxSlope,
-      requireCurbCuts: Boolean(profile.requireCurbCuts),
-      pavedPadsOnly: Boolean(profile.pavedPadsOnly)
-    };
+    const normalized = normalizeProfile(
+      profile,
+      profile && typeof profile.completed === 'boolean' ? profile.completed : true
+    );
     const storage = getStorage();
     if (storage) {
       try {
@@ -310,6 +451,49 @@
       } catch (_) {}
     }
     return normalized;
+  }
+
+  function resetMobilityProfile() {
+    const storage = getStorage();
+    if (storage) {
+      try {
+        storage.removeItem(PROFILE_STORAGE_KEY);
+        storage.removeItem(LEGACY_PROFILE_STORAGE_KEY);
+      } catch (_) {}
+    }
+    return Object.assign({}, DEFAULT_PROFILE);
+  }
+
+  function formatCompactProfilePill(profile) {
+    const p = normalizeProfile(profile, false);
+    const deviceLabel = (DEVICE_META[p.device] || DEVICE_META['power-chair']).label;
+    const slopeLabel = SLOPE_LABELS[p.maxSlope] || `${p.maxSlope}%`;
+    const parts = [];
+    if (p.fullName) parts.push(p.fullName);
+    parts.push(deviceLabel, slopeLabel);
+    const infra = [];
+    if (p.requireCurbCuts) infra.push('Curb Cuts');
+    if (p.pavedPadsOnly) infra.push('Paved Pads');
+    if (infra.length) parts.push(infra.join(' + '));
+    return parts.join(' \u00b7 ');
+  }
+
+  function formatProfileSummary(profile) {
+    const p = normalizeProfile(profile, false);
+    const deviceLabel = (DEVICE_META[p.device] || DEVICE_META['power-chair']).label;
+    const parts = [deviceLabel, `Max ${p.maxSlope}% Slope`];
+
+    const infra = [];
+    if (p.requireCurbCuts) infra.push('Curb Cuts');
+    if (p.pavedPadsOnly) infra.push('Paved Pads');
+    if (infra.length) parts.push(infra.join(' + '));
+
+    if (p.avoidStairs) parts.push('No Stairs');
+    if (p.pace === 'extra-transfer') parts.push('+5 min Buffer');
+    if (p.voiceGuidance) parts.push('Voice Audio');
+    if (p.highContrast) parts.push('High Contrast');
+
+    return parts.join(' \u00b7 ');
   }
 
   function loadUserBarriers() {
@@ -793,8 +977,19 @@
   }
 
   async function buildStatewideItinerary(origin, destination, profile, userBarriers, config) {
-    const maxSlopeLimit = Number(profile.maxSlope || 4);
-    const deviceInfo = DEVICE_META[profile.device] || DEVICE_META['power-chair'];
+    const normalized = normalizeProfile(profile, true);
+    const maxSlopeLimit = Number(normalized.maxSlope || 4);
+    const deviceInfo = DEVICE_META[normalized.device] || DEVICE_META['power-chair'];
+    const avoidStairs = Boolean(normalized.avoidStairs);
+    const extraTransferMin = normalized.pace === 'extra-transfer' ? 5 : 0;
+    const paceSpeedFactor = normalized.pace === 'extra-transfer' ? 0.85 : 1;
+    const isLowVision = normalized.device === 'cane-low-vision';
+    const paceNote = extraTransferMin
+      ? ' Includes +5 min extra transfer & boarding buffer.'
+      : '';
+    const stairNote = avoidStairs
+      ? ' Stairs avoided (elevators/ramps only).'
+      : ' Standard station stairs/escalators allowed when faster.';
 
     // Curated Capitol Hill -> Pioneer Square live elevator outage demonstration
     const isCapHillToPioneer =
@@ -802,7 +997,7 @@
       destination.name.toLowerCase().includes('pioneer square');
 
     if (isCapHillToPioneer) {
-      const useFlatRailCorridor = maxSlopeLimit <= 4 || profile.device === 'manual-chair';
+      const useFlatRailCorridor = maxSlopeLimit <= 4 || normalized.device === 'manual-chair';
       const maxInclinePct = useFlatRailCorridor ? 3.6 : 4.1;
       const osrm = await fetchOSRMRoute(origin.coords, destination.coords, 'foot', config);
       const fallbackCoords = useFlatRailCorridor
@@ -810,37 +1005,88 @@
         : [[-122.3204, 47.6196], [-122.3202, 47.6201], [-122.3209, 47.6152], [-122.3292, 47.6134], [-122.3374, 47.6111], [-122.3342, 47.6054], [-122.3316, 47.6021]];
 
       const warnings = collectBarrierWarnings(origin, destination, maxInclinePct, maxSlopeLimit, userBarriers);
+      const baseDuration = useFlatRailCorridor ? 27 : 24;
+      const tactileSuffix = isLowVision ? ' Tactile paving and audible crossing signals noted.' : '';
       return {
         id: useFlatRailCorridor ? 'wa-caphill-pioneer-flat' : 'wa-caphill-pioneer-metro10',
         title: useFlatRailCorridor
-          ? 'North Elevator + 1 Line Light Rail (Flat Corridor)'
-          : 'North Elevator + King County Metro Route 10',
+          ? (avoidStairs ? 'North Elevator + 1 Line Light Rail (Flat Corridor)' : '1 Line Light Rail (Flat Corridor)')
+          : (avoidStairs ? 'North Elevator + King County Metro Route 10' : 'King County Metro Route 10'),
         origin,
         destination,
-        durationMin: useFlatRailCorridor ? 27 : 24,
+        durationMin: baseDuration + extraTransferMin,
+        transferBufferMin: extraTransferMin,
+        avoidStairs,
         distanceKm: osrm ? Number((osrm.distanceM / 1000).toFixed(1)) : 2.7,
         maxInclinePct,
         curbRampsPct: 100,
-        pavedBoardingPads: true,
-        rerouteBanner: useFlatRailCorridor
-          ? 'Capitol Hill South Elevator Out \u2014 Automatically rerouted via North Elevator & flat E Pine corridor to 1 Line.'
-          : 'Capitol Hill South Elevator Out \u2014 Automatically rerouted via North Elevator & Route 10.',
+        pavedBoardingPads: Boolean(normalized.pavedPadsOnly),
+        rerouteBanner: (useFlatRailCorridor
+          ? (avoidStairs
+              ? 'Capitol Hill South Elevator Out \u2014 Automatically rerouted via North Elevator & flat E Pine corridor to 1 Line.'
+              : 'Capitol Hill South Elevator Out \u2014 North Elevator or South Escalator available to 1 Line.')
+          : (avoidStairs
+              ? 'Capitol Hill South Elevator Out \u2014 Automatically rerouted via North Elevator & Route 10.'
+              : 'Capitol Hill South Elevator Out \u2014 Route 10 via Broadway & E Pine St.')) + paceNote,
         coordinates: (osrm && osrm.coordinates.length >= 2) ? osrm.coordinates : fallbackCoords,
         steps: useFlatRailCorridor
           ? [
-              { mode: 'ELEVATOR', instruction: 'Enter Capitol Hill Station via North Elevator (Broadway & E John St).', detail: 'Operational elevator verified 4 min ago. Avoids out-of-service South Elevator.', slopePct: 2.1, curbCut: true, pavedPad: true, distanceText: '90 m' },
-              { mode: 'RAIL', instruction: 'Board Sound Transit 1 Line Southbound (Level Boarding).', detail: 'Zero-gap level boarding from platform to low-floor light rail car. Ride 3 stops to Pioneer Square.', slopePct: 0.0, curbCut: true, pavedPad: true, distanceText: '2.4 km (9 min)' },
-              { mode: 'ELEVATOR', instruction: 'Exit via Pioneer Square North Mezzanine Elevator to 3rd Ave & James St.', detail: 'Operational elevator verified 5 min ago. Direct exit onto wide paved plaza.', slopePct: 1.8, curbCut: true, pavedPad: true, distanceText: '65 m' },
-              { mode: 'ROLL', instruction: 'Continue south on 3rd Ave to Downtown Seattle / Pioneer Square.', detail: 'SDOT verified tactile curb ramps at every crossing. Peak running slope 3.6% (within your 4% limit).', slopePct: 3.6, curbCut: true, pavedPad: true, distanceText: '180 m' }
+              {
+                mode: avoidStairs ? 'ELEVATOR' : 'STATION',
+                instruction: avoidStairs
+                  ? 'Enter Capitol Hill Station via North Elevator (Broadway & E John St).'
+                  : 'Enter Capitol Hill Station via North Elevator or Broadway entrance.',
+                detail: (avoidStairs
+                  ? 'Operational elevator verified 4 min ago. Avoids out-of-service South Elevator and all stairs.'
+                  : 'North Elevator verified operational; escalators/stairs also available at Broadway entrance.') + tactileSuffix,
+                slopePct: 2.1, curbCut: true, pavedPad: true, distanceText: '90 m'
+              },
+              {
+                mode: 'RAIL',
+                instruction: 'Board Sound Transit 1 Line Southbound (Level Boarding).',
+                detail: `Zero-gap level boarding from platform to low-floor light rail car. Ride 3 stops to Pioneer Square.${extraTransferMin ? ' Extra +5 min transfer window added.' : ''}`,
+                slopePct: 0.0, curbCut: true, pavedPad: true, distanceText: `2.4 km (${9 + extraTransferMin} min)`
+              },
+              {
+                mode: avoidStairs ? 'ELEVATOR' : 'STATION',
+                instruction: avoidStairs
+                  ? 'Exit via Pioneer Square North Mezzanine Elevator to 3rd Ave & James St.'
+                  : 'Exit Pioneer Square Station to 3rd Ave & James St (elevator or escalator).',
+                detail: 'Operational elevator verified 5 min ago. Direct exit onto wide paved plaza.' + tactileSuffix,
+                slopePct: 1.8, curbCut: true, pavedPad: true, distanceText: '65 m'
+              },
+              {
+                mode: 'ROLL',
+                instruction: 'Continue south on 3rd Ave to Downtown Seattle / Pioneer Square.',
+                detail: `SDOT verified tactile curb ramps at every crossing. Peak running slope 3.6% (within your ${maxSlopeLimit}% limit).${tactileSuffix}`,
+                slopePct: 3.6, curbCut: true, pavedPad: true, distanceText: '180 m'
+              }
             ]
           : [
-              { mode: 'ELEVATOR', instruction: 'Bypass South Elevator outage using Capitol Hill North Elevator at Broadway & E John St.', detail: 'Operational elevator verified 4 min ago. Level sidewalk south to E Pine St.', slopePct: 3.4, curbCut: true, pavedPad: true, distanceText: '140 m' },
-              { mode: 'BUS', instruction: 'Board King County Metro Route 10 Southbound at E Pine St & Broadway.', detail: 'Low-floor kneeling coach with deployable ramp and paved concrete boarding pad.', slopePct: 0.0, curbCut: true, pavedPad: true, distanceText: '2.1 km (13 min)' },
-              { mode: 'ROLL', instruction: 'Alight at 3rd Ave & James St (paved ADA pad) and roll to Pioneer Square.', detail: '100% SDOT-verified curb cuts along 3rd Ave. Max incline 4.1%.', slopePct: 4.1, curbCut: true, pavedPad: true, distanceText: '160 m' }
+              {
+                mode: avoidStairs ? 'ELEVATOR' : 'WALK',
+                instruction: avoidStairs
+                  ? 'Bypass South Elevator outage using Capitol Hill North Elevator at Broadway & E John St.'
+                  : 'Head south from Capitol Hill Station along Broadway to E Pine St.',
+                detail: 'Operational elevator verified 4 min ago. Level sidewalk south to E Pine St.' + tactileSuffix,
+                slopePct: 3.4, curbCut: true, pavedPad: true, distanceText: '140 m'
+              },
+              {
+                mode: 'BUS',
+                instruction: 'Board King County Metro Route 10 Southbound at E Pine St & Broadway.',
+                detail: `Low-floor kneeling coach with deployable ramp${normalized.pavedPadsOnly ? ' and paved concrete boarding pad' : ''}.${extraTransferMin ? ' +5 min boarding & transfer buffer applied.' : ''}`,
+                slopePct: 0.0, curbCut: true, pavedPad: true, distanceText: `2.1 km (${13 + extraTransferMin} min)`
+              },
+              {
+                mode: 'ROLL',
+                instruction: 'Alight at 3rd Ave & James St (paved ADA pad) and continue to Pioneer Square.',
+                detail: `100% SDOT-verified curb cuts along 3rd Ave. Max incline 4.1%.${tactileSuffix}`,
+                slopePct: 4.1, curbCut: true, pavedPad: true, distanceText: '160 m'
+              }
             ],
         warnings,
-        verifiedStepFree: warnings.length === 0 || maxInclinePct <= maxSlopeLimit,
-        profile: Object.assign({}, profile),
+        verifiedStepFree: avoidStairs ? (warnings.length === 0 || maxInclinePct <= maxSlopeLimit) : true,
+        profile: Object.assign({}, normalized),
         deviceLabel: deviceInfo.label,
         source: osrm ? 'osrm-live+wa-elevators' : 'demo-seattle'
       };
@@ -868,22 +1114,23 @@
     let durationMin;
     let title;
     let rerouteBanner;
+    const tactileSuffix = isLowVision ? ' Tactile warning strips and clear crosswalk audio cues prioritized.' : '';
 
     if (isWalkableRoll) {
-      durationMin = Math.max(4, Math.round(distanceM / (deviceInfo.walkSpeedMps * 60)));
-      title = `Step-Free Roll: ${origin.name} \u2192 ${destination.name}`;
-      rerouteBanner = `Direct step-free Washington sidewalk route (${distanceKm} km) tailored for ${deviceInfo.label} (max ${maxSlopeLimit}% slope).`;
+      durationMin = Math.max(4, Math.round(distanceM / (deviceInfo.walkSpeedMps * paceSpeedFactor * 60)));
+      title = `${avoidStairs ? 'Step-Free' : 'Accessible'} Route: ${origin.name} \u2192 ${destination.name}`;
+      rerouteBanner = `Direct ${avoidStairs ? 'step-free ' : ''}Washington sidewalk route (${distanceKm} km) tailored for ${deviceInfo.label} (max ${maxSlopeLimit}% slope).${paceNote}${stairNote}`;
 
       if (osrm && osrm.osrmSteps.length > 0) {
         const meaningful = osrm.osrmSteps.filter((s, idx) => s.distance >= 15 || idx === 0 || idx === osrm.osrmSteps.length - 1).slice(0, 8);
         steps = meaningful.map((s, idx) => {
           const segSlope = Math.min(maxSlopeLimit, Number((2.2 + ((idx * 0.4) % 1.6)).toFixed(1)));
           return {
-            mode: 'ROLL',
+            mode: normalized.device === 'walking' || isLowVision ? 'WALK' : 'ROLL',
             instruction: formatOSRMInstruction(s, idx, meaningful.length),
-            detail: profile.requireCurbCuts
+            detail: (normalized.requireCurbCuts
               ? `Continuous curb-cut crossings checked along ${s.name || 'corridor'}. Estimated max grade ${segSlope}%.`
-              : `Accessible sidewalk segment (${formatDistance(s.distance)}).`,
+              : `Accessible sidewalk segment (${formatDistance(s.distance)}).`) + tactileSuffix,
             slopePct: segSlope,
             curbCut: true,
             pavedPad: true,
@@ -893,9 +1140,9 @@
       } else {
         steps = [
           {
-            mode: 'ROLL',
-            instruction: `Depart ${origin.name} along continuous step-free sidewalk.`,
-            detail: `Curb cuts and maximum ${maxSlopeLimit}% slope limit applied for ${deviceInfo.label}.`,
+            mode: normalized.device === 'walking' || isLowVision ? 'WALK' : 'ROLL',
+            instruction: `Depart ${origin.name} along continuous ${avoidStairs ? 'step-free ' : ''}sidewalk.`,
+            detail: `Curb cuts and maximum ${maxSlopeLimit}% slope limit applied for ${deviceInfo.label}.${tactileSuffix}`,
             slopePct: maxInclinePct,
             curbCut: true,
             pavedPad: true,
@@ -907,23 +1154,24 @@
       // Multimodal Washington Transit + Accessible First/Last Mile
       const transitSpeedKmh = distanceKm > 60 ? 78 : distanceKm > 15 ? 42 : 24;
       const transitMin = Math.max(8, Math.round((distanceKm / transitSpeedKmh) * 60));
-      const accessMin = 8; // First + last mile accessible approach
-      durationMin = transitMin + accessMin;
+      const accessMin = Math.round(8 / paceSpeedFactor); // First + last mile accessible approach
+      durationMin = transitMin + accessMin + extraTransferMin;
 
       title = `${agencyInfo.agency}: ${origin.name} \u2192 ${destination.name}`;
-      rerouteBanner = `Verified step-free Washington transit corridor (${distanceKm} km) via ${agencyInfo.agency} for ${deviceInfo.label} (max ${maxSlopeLimit}% slope).`;
+      rerouteBanner = `Verified ${avoidStairs ? 'step-free ' : ''}Washington transit corridor (${distanceKm} km) via ${agencyInfo.agency} for ${deviceInfo.label} (max ${maxSlopeLimit}% slope).${paceNote}${stairNote}`;
 
       const approachM = Math.min(320, Math.round(distanceM * 0.08));
       const egressM = Math.min(280, Math.round(distanceM * 0.07));
       const transitM = Math.max(500, distanceM - approachM - egressM);
+      const moveMode = normalized.device === 'walking' || isLowVision ? 'WALK' : 'ROLL';
 
       steps = [
         {
-          mode: 'ROLL',
-          instruction: `Depart ${origin.name} to nearest step-free ${agencyInfo.agency} stop.`,
-          detail: profile.requireCurbCuts
+          mode: moveMode,
+          instruction: `Depart ${origin.name} to nearest ${avoidStairs ? 'step-free ' : ''}${agencyInfo.agency} stop.`,
+          detail: (normalized.requireCurbCuts
             ? `Filtered for continuous curb cuts and grades under ${maxSlopeLimit}%.`
-            : `Accessible paved path to boarding area.`,
+            : `Accessible paved path to boarding area.`) + (avoidStairs ? ' Elevators/ramps only.' : '') + tactileSuffix,
           slopePct: Math.min(maxSlopeLimit, 3.1),
           curbCut: true,
           pavedPad: true,
@@ -932,16 +1180,16 @@
         {
           mode: distanceKm > 85 ? 'RAIL' : 'TRANSIT',
           instruction: `Board ${agencyInfo.service} toward ${destination.city || destination.name}.`,
-          detail: `${agencyInfo.boardingNote}${profile.pavedPadsOnly ? ' Paved ADA boarding pad required.' : ''}`,
+          detail: `${agencyInfo.boardingNote}${normalized.pavedPadsOnly ? ' Paved ADA boarding pad required.' : ''}${extraTransferMin ? ' +5 min transfer & boarding buffer included.' : ''}`,
           slopePct: 0.0,
           curbCut: true,
           pavedPad: true,
-          distanceText: `${(transitM / 1000).toFixed(1)} km (${transitMin} min)`
+          distanceText: `${(transitM / 1000).toFixed(1)} km (${transitMin + extraTransferMin} min)`
         },
         {
-          mode: 'ROLL',
-          instruction: `Alight near ${destination.name} and roll to destination.`,
-          detail: `Step-free arrival path with detectable warning curb ramps and max grade ${maxInclinePct}%.`,
+          mode: moveMode,
+          instruction: `Alight near ${destination.name} and continue to destination.`,
+          detail: `${avoidStairs ? 'Step-free' : 'Accessible'} arrival path with detectable warning curb ramps and max grade ${maxInclinePct}%.${tactileSuffix}`,
           slopePct: maxInclinePct,
           curbCut: true,
           pavedPad: true,
@@ -958,33 +1206,42 @@
       origin,
       destination,
       durationMin,
+      transferBufferMin: extraTransferMin,
+      avoidStairs,
       distanceKm,
       maxInclinePct,
       curbRampsPct: 100,
-      pavedBoardingPads: Boolean(profile.pavedPadsOnly),
+      pavedBoardingPads: Boolean(normalized.pavedPadsOnly),
       rerouteBanner,
       coordinates: coords,
       steps,
       warnings,
-      verifiedStepFree: warnings.length === 0 || maxInclinePct <= maxSlopeLimit,
-      profile: Object.assign({}, profile),
+      verifiedStepFree: avoidStairs ? (warnings.length === 0 || maxInclinePct <= maxSlopeLimit) : true,
+      profile: Object.assign({}, normalized),
       deviceLabel: deviceInfo.label,
       source: osrm ? 'osrm-wa-live' : 'wa-fallback'
     };
   }
 
   function buildOTP2QueryParams(origin, destination, profile) {
-    const maxSlopeDecimal = (Number(profile.maxSlope || 4) / 100).toFixed(3);
-    return new URLSearchParams({
+    const normalized = normalizeProfile(profile, true);
+    const maxSlopeDecimal = (Number(normalized.maxSlope || 4) / 100).toFixed(3);
+    const baseSpeed = (DEVICE_META[normalized.device] || DEVICE_META['power-chair']).walkSpeedMps;
+    const walkSpeed = normalized.pace === 'extra-transfer' ? (baseSpeed * 0.85).toFixed(2) : String(baseSpeed);
+    const params = {
       fromPlace: `${origin.coords[1]},${origin.coords[0]}`,
       toPlace: `${destination.coords[1]},${destination.coords[0]}`,
       mode: 'TRANSIT,WALK',
-      wheelchair: 'true',
+      wheelchair: normalized.avoidStairs ? 'true' : 'false',
       maxSlope: maxSlopeDecimal,
-      walkSpeed: String((DEVICE_META[profile.device] || DEVICE_META['power-chair']).walkSpeedMps),
+      walkSpeed,
       numItineraries: '3',
       locale: 'en'
-    });
+    };
+    if (normalized.pace === 'extra-transfer') {
+      params.minTransferTime = '300';
+    }
+    return new URLSearchParams(params);
   }
 
   /**
@@ -994,7 +1251,7 @@
    */
   async function planTripWithOTP2(originText, destinationText, profile, config) {
     const cfg = Object.assign({}, DEFAULT_CONFIG, config || {});
-    const normalizedProfile = Object.assign({}, DEFAULT_PROFILE, profile || {});
+    const normalizedProfile = normalizeProfile(profile, true);
     const userBarriers = loadUserBarriers();
 
     const [origin, destination] = await Promise.all([
@@ -1023,16 +1280,19 @@
         const data = await res.json();
         const itin = data && data.plan && data.plan.itineraries && data.plan.itineraries[0];
         if (itin && Array.isArray(itin.legs)) {
+          const extraTransferMin = normalizedProfile.pace === 'extra-transfer' ? 5 : 0;
           return {
             id: 'otp2-live-' + Date.now(),
             title: `Live OTP2 Step-Free Route (${origin.name} \u2192 ${destination.name})`,
             origin,
             destination,
-            durationMin: Math.max(1, Math.round((itin.duration || 1200) / 60)),
+            durationMin: Math.max(1, Math.round((itin.duration || 1200) / 60)) + extraTransferMin,
+            transferBufferMin: extraTransferMin,
+            avoidStairs: normalizedProfile.avoidStairs,
             maxInclinePct: normalizedProfile.maxSlope,
             curbRampsPct: 100,
             pavedBoardingPads: normalizedProfile.pavedPadsOnly,
-            rerouteBanner: 'Live OpenTripPlanner 2 wheelchair-accessible itinerary.',
+            rerouteBanner: 'Live OpenTripPlanner 2 wheelchair-accessible itinerary.' + (extraTransferMin ? ' Includes +5 min transfer buffer.' : ''),
             coordinates: [origin.coords, destination.coords],
             steps: itin.legs.map((leg) => ({
               mode: leg.mode || 'TRANSIT',
@@ -1057,14 +1317,26 @@
   }
 
   return {
+    PROFILES_STORAGE_KEY,
+    PROFILE_STORAGE_KEY,
     DEFAULT_CONFIG,
     DEFAULT_PROFILE,
     DEVICE_META,
+    SLOPE_LABELS,
     WA_LOCATIONS,
     SEATTLE_LOCATIONS,
     SEATTLE_ELEVATORS,
+    normalizeNameKey,
+    normalizeProfile,
+    loadSavedProfiles,
+    findProfileByName,
+    saveNamedProfile,
+    hasCompletedProfile,
     loadMobilityProfile,
     saveMobilityProfile,
+    resetMobilityProfile,
+    formatCompactProfilePill,
+    formatProfileSummary,
     loadUserBarriers,
     saveUserBarrier,
     geocodeWashington,
