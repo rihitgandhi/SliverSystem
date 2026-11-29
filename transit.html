@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Map: Open-source, step-free bus and Link Light Rail trip planner for Seattle-area commuters with live elevator outage alerts, slope limits, and curb-cut mapping.">
-  <meta property="og:title" content="Map | Step-Free Seattle Transit Routing — AccessAI">
-  <meta property="og:description" content="Plan door-to-door step-free bus and rail routes across Seattle with live elevator alerts, slope limits, SDOT curb-ramp data, and crowdsourced barrier reports.">
+  <meta name="description" content="TransitAccess WA: Open-source, step-free bus and Link Light Rail trip planner for Washington State with live elevator outage alerts, slope limits, and curb-cut mapping.">
+  <meta property="og:title" content="TransitAccess WA | Step-Free Washington Transit Routing — AccessAI">
+  <meta property="og:description" content="Plan door-to-door step-free bus and rail routes across Washington with live elevator alerts, slope limits, curb-ramp data, and community barrier reports.">
   <meta name="theme-color" content="#005fcc">
   <meta name="color-scheme" content="light">
   <title>Map | AccessAI</title>
@@ -15,14 +15,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="https://unpkg.com/lenis@1.3.26/dist/lenis.css">
   <link rel="stylesheet" href="./styles/accessai-tabs.css?v=69">
   <link rel="stylesheet" href="./styles/accessibility-settings.css?v=8">
-  <link rel="stylesheet" href="./styles/transit.css?v=3">
+  <link rel="stylesheet" href="./styles/transit.css?v=2">
 </head>
 <body class="transit-page">
-  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <a class="skip-link" href="#main-content">Skip to trip planner</a>
 
   <header class="site-header" role="banner">
     <nav class="nav" aria-label="Main navigation">
@@ -43,175 +41,149 @@
     </nav>
   </header>
 
-  <main id="main-content" class="transit-main">
-    <!-- Top Scroll Fade Overlay -->
-    <div class="transit-scroll-fade-top" aria-hidden="true"></div>
+  <main id="main-content" class="transit-app" data-sidebar-open="true" data-mobile-view="list">
+    <h1 class="visually-hidden">TransitAccess WA — Step-Free Washington Transit Planner</h1>
 
-    <!-- Visually-hidden assertive announcer for onboarding, profile updates & barrier reports -->
+    <!-- Visually-hidden assertive announcer for barrier reports & route updates -->
     <div id="transit-live-announcer" class="visually-hidden" role="status" aria-live="assertive"></div>
 
-    <!-- Minimalist One-Question-at-a-Time Accessibility Profile Onboarding Flow -->
-    <section class="transit-onboarding-stage" id="transit-onboarding" aria-label="Accessibility Profile Setup">
-      <div class="transit-onboarding-card" id="onboarding-card">
-        <div class="transit-onboarding-top" id="onboarding-progress-header">
-          <div class="transit-onboarding-meta">
-            <span class="transit-onboarding-step-label" id="onboarding-step-label">Question 1 of 4</span>
-            <span class="transit-saved-pill">Saved locally &middot; No login required</span>
-          </div>
-          <div class="transit-progress-track" role="progressbar" id="onboarding-progressbar" aria-label="Profile setup progress" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1">
-            <div class="transit-progress-fill" id="onboarding-progress-fill"></div>
-          </div>
+    <!-- Full-Viewport Interactive Map -->
+    <section class="transit-map-stage" aria-label="Washington Accessibility Map">
+      <div id="transit-map" class="transit-map-canvas" role="region" aria-label="Interactive map of Washington showing step-free routes, elevator status, curb ramps, and reported barriers">
+        <div class="transit-map-fallback" id="transit-map-fallback">
+          <p>Loading interactive Washington map&hellip; Turn-by-turn accessible directions are always available in the panel.</p>
         </div>
+      </div>
 
-        <div class="transit-question-viewport" id="onboarding-questions">
-          <!-- Question 1: Full Name + Smart Profile Lookup -->
-          <div class="transit-question-slide" data-step="1">
-            <h1 class="transit-question-heading" id="q1-heading" tabindex="-1">What&apos;s your full name?</h1>
-            <p class="transit-question-sub">If you&apos;ve visited before, we&apos;ll automatically load your saved accessibility preferences.</p>
-            <div class="transit-field">
-              <label for="onboarding-full-name" class="visually-hidden">Full name</label>
-              <input id="onboarding-full-name" class="transit-name-input" type="text" autocomplete="name" placeholder="e.g., Jordan Taylor" required>
-            </div>
-            <p class="transit-form-error" id="onboarding-name-error" role="alert" hidden></p>
-            <div class="transit-onboarding-actions">
-              <button class="button secondary" id="onboarding-edit-current-btn" type="button" hidden>Edit My Preferences</button>
-              <div class="transit-onboarding-actions-right">
-                <button class="button primary" id="onboarding-name-continue" type="button">Continue &rarr;</button>
-              </div>
-            </div>
-            <p class="transit-onboarding-hint">Press <kbd>Enter</kbd> to continue</p>
-          </div>
+      <!-- Floating Top-Right Map Actions (consolidated Report Barrier control) -->
+      <div class="transit-map-actions">
+        <button class="transit-report-btn" id="open-barrier-dialog" type="button">
+          <svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 3.2L17.5 16.5H2.5L10 3.2Z"></path>
+            <path d="M10 8.2V11.8"></path>
+            <circle cx="10" cy="14.2" r="0.6" fill="currentColor"></circle>
+          </svg>
+          <span>Report Barrier</span>
+        </button>
+      </div>
 
-          <!-- Question 2: Mobility Device -->
-          <div class="transit-question-slide" data-step="2" hidden>
-            <h2 class="transit-question-heading" id="q2-heading" tabindex="-1">What mobility device do you use?</h2>
-            <p class="transit-question-sub">We&apos;ll tailor boarding pads, elevator routing, and travel pace to your device.</p>
-            <div class="transit-choice-grid" role="group" aria-labelledby="q2-heading">
-              <button class="transit-choice-btn is-active" type="button" data-device="power-chair" aria-pressed="true">
-                <span class="transit-choice-title">Power Chair</span>
-                <span class="transit-choice-hint">Level rail boarding, elevators &amp; paved bus ramps</span>
-              </button>
-              <button class="transit-choice-btn" type="button" data-device="manual-chair" aria-pressed="false">
-                <span class="transit-choice-title">Manual Chair</span>
-                <span class="transit-choice-hint">Avoids steep hills &amp; prioritizes flat corridors</span>
-              </button>
-              <button class="transit-choice-btn" type="button" data-device="walker" aria-pressed="false">
-                <span class="transit-choice-title">Walker</span>
-                <span class="transit-choice-hint">Shorter walks, continuous sidewalks &amp; seating</span>
-              </button>
-              <button class="transit-choice-btn" type="button" data-device="stroller" aria-pressed="false">
-                <span class="transit-choice-title">Stroller</span>
-                <span class="transit-choice-hint">Step-free station access &amp; verified curb cuts</span>
-              </button>
-            </div>
-            <div class="transit-onboarding-actions">
-              <button class="button secondary" type="button" data-nav="back">&larr; Back</button>
-              <div class="transit-onboarding-actions-right">
-                <button class="button primary" type="button" data-nav="next">Continue &rarr;</button>
-              </div>
-            </div>
-          </div>
+      <!-- Subtle Floating Map Legend -->
+      <div class="transit-map-legend" aria-label="Map legend">
+        <span class="legend-item"><span class="legend-dot is-ok" aria-hidden="true"></span>Elevator OK</span>
+        <span class="legend-item"><span class="legend-dot is-out" aria-hidden="true"></span>Outage</span>
+        <span class="legend-item"><span class="legend-dot is-ramp" aria-hidden="true"></span>Curb Ramp</span>
+        <span class="legend-item"><span class="legend-dot is-barrier" aria-hidden="true"></span>Barrier</span>
+      </div>
 
-          <!-- Question 3: Maximum Sidewalk Slope -->
-          <div class="transit-question-slide" data-step="3" hidden>
-            <h2 class="transit-question-heading" id="q3-heading" tabindex="-1">Maximum sidewalk slope?</h2>
-            <p class="transit-question-sub">Choose the steepest sidewalk grade you&apos;re comfortable rolling or walking on.</p>
-            <div class="transit-choice-grid transit-choice-grid--three" role="group" aria-labelledby="q3-heading">
-              <button class="transit-choice-btn is-active" type="button" data-slope="4" aria-pressed="true">
-                <span class="transit-choice-title">4% Flat</span>
-                <span class="transit-choice-hint">Gentlest ADA-preferred grade</span>
-              </button>
-              <button class="transit-choice-btn" type="button" data-slope="7" aria-pressed="false">
-                <span class="transit-choice-title">7% Moderate</span>
-                <span class="transit-choice-hint">Balanced hills &amp; shorter detours</span>
-              </button>
-              <button class="transit-choice-btn" type="button" data-slope="10" aria-pressed="false">
-                <span class="transit-choice-title">10% Steep</span>
-                <span class="transit-choice-hint">Direct routes on steeper hills</span>
-              </button>
-            </div>
-            <div class="transit-onboarding-actions">
-              <button class="button secondary" type="button" data-nav="back">&larr; Back</button>
-              <div class="transit-onboarding-actions-right">
-                <button class="button primary" type="button" data-nav="next">Continue &rarr;</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Question 4: Required Infrastructure -->
-          <div class="transit-question-slide" data-step="4" hidden>
-            <h2 class="transit-question-heading" id="q4-heading" tabindex="-1">Required infrastructure?</h2>
-            <p class="transit-question-sub">Select the sidewalk and transit boarding features your routes must verify.</p>
-            <div class="transit-checks">
-              <label class="transit-check-label" for="pref-curb-cuts">
-                <input id="pref-curb-cuts" type="checkbox" checked>
-                <span class="transit-check-copy">
-                  <span class="transit-check-title">Require curb cuts</span>
-                  <span class="transit-check-desc">Verify ADA curb ramps at crossings and show SDOT curb ramps on the map.</span>
-                </span>
-              </label>
-              <label class="transit-check-label" for="pref-paved-pads">
-                <input id="pref-paved-pads" type="checkbox" checked>
-                <span class="transit-check-copy">
-                  <span class="transit-check-title">Paved bus boarding pads only</span>
-                  <span class="transit-check-desc">Filter transit stops for paved, level boarding pads for ramps and lifts.</span>
-                </span>
-              </label>
-            </div>
-            <div class="transit-onboarding-actions">
-              <button class="button secondary" type="button" data-nav="back">&larr; Back</button>
-              <div class="transit-onboarding-actions-right">
-                <button class="button primary" id="onboarding-finish-btn" type="button">Finish &rarr;</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- "Hi, {name}" Welcome Transition Screen -->
-        <div class="transit-welcome-screen" id="transit-welcome-screen" role="status" aria-live="polite" hidden>
-          <div class="transit-welcome-inner">
-            <span class="transit-welcome-badge" id="welcome-badge">Profile ready</span>
-            <h2 class="transit-welcome-heading" id="welcome-heading" tabindex="-1">Hi, there</h2>
-            <p class="transit-welcome-sub" id="welcome-subtitle">Loading your personalized step-free Washington map&hellip;</p>
-            <button class="transit-welcome-skip" id="welcome-skip-btn" type="button">Skip &rarr;</button>
-          </div>
-        </div>
+      <!-- Mobile List / Map Toggle -->
+      <div class="transit-mobile-toggle" role="group" aria-label="Switch between list and map view">
+        <button class="transit-mobile-toggle-btn is-active" type="button" data-mobile-mode="list" aria-pressed="true">List</button>
+        <button class="transit-mobile-toggle-btn" type="button" data-mobile-mode="map" aria-pressed="false">Map</button>
       </div>
     </section>
 
-    <!-- Main Map & Route Planner App (Revealed After Onboarding / Welcome Transition) -->
-    <div class="transit-shell transit-app-shell" id="transit-app-shell" hidden>
-      <section class="transit-hero" aria-labelledby="transit-page-title">
-        <div class="transit-hero-row">
-          <div class="transit-hero-copy">
-            <p class="transit-kicker">AVAILABLE NOW &middot; WASHINGTON STATE CIVIC PWA</p>
-            <h1 id="transit-page-title">Map</h1>
-            <p class="transit-lead">Plan step-free routes between any two addresses, stations, landmarks, or cities in Washington State&mdash;combining live Sound Transit &amp; King County Metro elevator alerts with regional WA transit agencies, curb-cut mapping, and community barrier reports.</p>
+    <!-- Desktop Sidebar Collapse / Expand Toggle -->
+    <button class="transit-sidebar-collapse" id="toggle-sidebar-btn" type="button" aria-expanded="true" aria-controls="transit-sidebar" aria-label="Collapse directions panel" title="Collapse directions panel">
+      <svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12.5 5L7.5 10L12.5 15"></path>
+      </svg>
+    </button>
+
+    <!-- Docked / Floating Left Panel (Bottom Sheet on Mobile) -->
+    <aside class="transit-sidebar" id="transit-sidebar" aria-label="Trip planner and accessible directions" data-lenis-prevent>
+      <!-- Mobile Bottom Sheet Drag/Tap Handle -->
+      <button class="transit-sheet-handle" id="mobile-sheet-handle" type="button" aria-label="Toggle directions panel">
+        <span class="transit-sheet-bar" aria-hidden="true"></span>
+      </button>
+
+      <!-- Compact Active Mobility Profile Pill -->
+      <div class="transit-profile-strip">
+        <div class="transit-profile-pill" aria-live="polite">
+          <svg class="transit-profile-icon" aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="10" cy="4.2" r="1.6"></circle>
+            <path d="M10 6.5V11.2H14.2L15.8 15.2"></path>
+            <path d="M7.5 11.4A3.8 3.8 0 1 0 12.6 15.3"></path>
+          </svg>
+          <span id="active-profile-summary">Power Chair &middot; Max 4%</span>
+        </div>
+        <button class="transit-profile-edit-btn" id="toggle-profile-btn" type="button" aria-expanded="false" aria-controls="profile-editor">Edit</button>
+      </div>
+
+      <!-- Collapsible Mobility Profile Editor -->
+      <section class="transit-profile-editor" id="profile-editor" aria-label="Mobility profile settings" hidden>
+        <fieldset class="transit-fieldset">
+          <legend>Mobility Device</legend>
+          <div class="transit-chip-row" role="group" aria-label="Mobility device">
+            <button class="transit-chip" type="button" data-device="power-chair" aria-pressed="true">Power Chair</button>
+            <button class="transit-chip" type="button" data-device="manual-chair" aria-pressed="false">Manual Chair</button>
+            <button class="transit-chip" type="button" data-device="walker" aria-pressed="false">Walker</button>
+            <button class="transit-chip" type="button" data-device="stroller" aria-pressed="false">Stroller</button>
           </div>
-          <button class="transit-report-trigger" id="open-barrier-dialog" type="button">
-            <span aria-hidden="true">&#9888;</span>
-            <span>Report Barrier</span>
-          </button>
+        </fieldset>
+
+        <fieldset class="transit-fieldset">
+          <legend>Max Sidewalk Slope</legend>
+          <div class="transit-chip-row" role="group" aria-label="Maximum slope limit">
+            <button class="transit-chip" type="button" data-slope="4" aria-pressed="true">4% Flat</button>
+            <button class="transit-chip" type="button" data-slope="7" aria-pressed="false">7% Moderate</button>
+            <button class="transit-chip" type="button" data-slope="10" aria-pressed="false">10% Steep</button>
+          </div>
+        </fieldset>
+
+        <fieldset class="transit-fieldset">
+          <legend>Accessibility Requirements</legend>
+          <div class="transit-checks">
+            <label class="transit-check-label" for="pref-curb-cuts">
+              <input id="pref-curb-cuts" type="checkbox" checked>
+              <span>Require curb cuts</span>
+            </label>
+            <label class="transit-check-label" for="pref-paved-pads">
+              <input id="pref-paved-pads" type="checkbox" checked>
+              <span>Paved bus boarding pads only</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="transit-profile-editor-footer">
+          <span class="transit-saved-note" id="profile-save-status" role="status" aria-live="polite">Saved on this device</span>
+          <button class="transit-profile-done-btn" id="done-profile-btn" type="button">Done</button>
         </div>
       </section>
 
-      <!-- Step-Free Trip Planner (Any Washington Origin -> Any Washington Destination) -->
-      <section class="transit-planner-card" aria-labelledby="planner-title">
-        <h2 id="planner-title" class="visually-hidden">Step-Free Washington Trip Planner</h2>
+      <!-- Origin & Destination Inputs -->
+      <section class="transit-planner" aria-label="Plan a step-free route">
         <form id="trip-planner-form" novalidate>
-          <div class="transit-form-row transit-form-row--swap">
-            <div class="transit-field">
-              <label for="trip-origin">Origin (any address, landmark, or city in WA)</label>
-              <input id="trip-origin" name="origin" type="text" list="wa-places" value="Capitol Hill Station" placeholder="e.g., Bellevue Transit Center, 1200 3rd Ave, Spokane..." autocomplete="off" required>
+          <div class="transit-route-inputs">
+            <div class="transit-route-track" aria-hidden="true">
+              <span class="track-dot track-dot--origin"></span>
+              <span class="track-line"></span>
+              <span class="track-dot track-dot--dest"></span>
             </div>
+
+            <div class="transit-route-fields">
+              <div class="transit-input-wrap">
+                <label class="visually-hidden" for="trip-origin">Origin address, station, or city in Washington</label>
+                <input id="trip-origin" name="origin" type="text" list="wa-places" value="Capitol Hill Station" placeholder="Origin in Washington" autocomplete="off" required>
+              </div>
+              <div class="transit-input-wrap">
+                <label class="visually-hidden" for="trip-destination">Destination address, station, or city in Washington</label>
+                <input id="trip-destination" name="destination" type="text" list="wa-places" value="Downtown Seattle / Pioneer Square" placeholder="Destination in Washington" autocomplete="off" required>
+              </div>
+            </div>
+
             <button class="transit-swap-btn" id="swap-locations-btn" type="button" aria-label="Swap origin and destination" title="Swap origin and destination">&#8644;</button>
-            <div class="transit-field">
-              <label for="trip-destination">Destination (any address, landmark, or city in WA)</label>
-              <input id="trip-destination" name="destination" type="text" list="wa-places" value="Downtown Seattle / Pioneer Square" placeholder="e.g., Space Needle, Tacoma Dome, Olympia, Sea-Tac Airport..." autocomplete="off" required>
-            </div>
-            <button class="button primary transit-plan-btn" id="plan-route-btn" type="submit">Plan Step-Free Route</button>
           </div>
+
+          <!-- Quick WA Examples (shown when destination/origin is empty or focused) -->
+          <div class="transit-presets" id="transit-presets" aria-label="Quick Washington trip examples" hidden>
+            <button class="transit-preset-btn" type="button" data-origin="Capitol Hill Station" data-dest="Downtown Seattle / Pioneer Square">Capitol Hill &rarr; Pioneer Sq</button>
+            <button class="transit-preset-btn" type="button" data-origin="Bellevue Transit Center" data-dest="Space Needle">Bellevue &rarr; Space Needle</button>
+            <button class="transit-preset-btn" type="button" data-origin="Tacoma Dome Station" data-dest="Sea-Tac Airport">Tacoma &rarr; Sea-Tac</button>
+          </div>
+
+          <button class="transit-plan-btn" id="plan-route-btn" type="submit">Plan Route</button>
           <p class="transit-form-error" id="trip-form-error" role="alert" hidden></p>
+
           <datalist id="wa-places">
             <option value="Capitol Hill Station"></option>
             <option value="Downtown Seattle / Pioneer Square"></option>
@@ -233,99 +205,67 @@
             <option value="Bremerton Ferry Terminal"></option>
           </datalist>
         </form>
-
-        <div class="transit-presets" aria-label="Example Washington trips">
-          <span>Quick WA examples (or type any address above):</span>
-          <button class="transit-preset-btn" type="button" data-origin="Capitol Hill Station" data-dest="Downtown Seattle / Pioneer Square">Capitol Hill &rarr; Pioneer Square</button>
-          <button class="transit-preset-btn" type="button" data-origin="UW Medical Center" data-dest="Westlake Station">UW Medical Center &rarr; Westlake</button>
-          <button class="transit-preset-btn" type="button" data-origin="Bellevue Transit Center" data-dest="Space Needle">Bellevue &rarr; Space Needle</button>
-          <button class="transit-preset-btn" type="button" data-origin="Tacoma Dome Station" data-dest="Sea-Tac Airport">Tacoma &rarr; Sea-Tac</button>
-          <button class="transit-preset-btn" type="button" data-origin="Spokane, WA" data-dest="Olympia, WA">Spokane &rarr; Olympia</button>
-        </div>
       </section>
 
-      <!-- View Mode Bar -->
-      <div class="transit-view-bar">
-        <div class="transit-view-tabs" role="group" aria-label="Route display layout">
-          <button class="transit-view-btn is-active" type="button" data-view-mode="split" aria-pressed="true">Split View (Steps + Map)</button>
-          <button class="transit-view-btn" type="button" data-view-mode="text" aria-pressed="false">Screen-Reader Step-by-Step View</button>
-          <button class="transit-view-btn" type="button" data-view-mode="map" aria-pressed="false">Map Focus</button>
-        </div>
-        <span class="transit-data-badge" id="data-source-status">Washington Statewide Routing &middot; OSM, OSRM, GTFS-RT &amp; OTP2 ready</span>
+      <!-- Sidebar Navigation Tabs: Directions vs Alerts -->
+      <div class="transit-tabs" role="tablist" aria-label="Route information">
+        <button class="transit-tab is-active" id="tab-directions" type="button" role="tab" aria-selected="true" aria-controls="panel-directions">
+          Directions
+        </button>
+        <button class="transit-tab" id="tab-alerts" type="button" role="tab" aria-selected="false" aria-controls="panel-alerts">
+          <span>Alerts</span>
+          <span class="transit-tab-badge" id="alerts-count" aria-label="active alerts">0</span>
+        </button>
       </div>
 
-      <!-- Main Workspace: Screen-Reader Step-by-Step View + Interactive Map -->
-      <div class="transit-workspace" id="transit-workspace" data-view="split">
-        <section class="transit-panel transit-steps-panel" aria-labelledby="route-summary-heading" aria-live="polite">
-          <div class="transit-steps-header">
-            <h2 id="route-summary-heading">Verified Step-Free Itinerary</h2>
-            <button class="transit-audio-btn" id="toggle-voice-btn" type="button" aria-pressed="false" aria-label="Read turn-by-turn directions aloud">
-              <span aria-hidden="true">&#128266;</span>
-              <span id="toggle-voice-label">Read Route Aloud</span>
-            </button>
+      <!-- Scrollable Content Area -->
+      <div class="transit-sidebar-body">
+        <!-- Tab 1: Step-by-Step Directions -->
+        <section class="transit-tab-panel" id="panel-directions" role="tabpanel" aria-labelledby="tab-directions" aria-live="polite">
+          <div class="transit-route-summary">
+            <div class="transit-route-headline">
+              <h2 id="route-summary-heading">Step-Free Route</h2>
+              <span class="transit-status-badge is-verified" id="route-status-badge">Step-Free</span>
+            </div>
+            <p class="transit-route-stats" id="route-metrics">Calculating route&hellip;</p>
           </div>
+
           <div class="transit-route-banner" id="route-reroute-banner" role="status">
             Loading verified Washington route&hellip;
           </div>
           <div class="transit-route-warnings" id="route-warnings" hidden></div>
-          <div class="transit-route-metrics" id="route-metrics"></div>
+
           <ol class="transit-step-list" id="route-step-list" aria-label="Turn-by-turn accessible instructions"></ol>
         </section>
 
-        <section class="transit-panel transit-map-panel" aria-labelledby="map-panel-heading">
-          <!-- Compact Active Profile Pill on the Map Panel -->
-          <div class="transit-map-profile-pill" id="map-profile-pill" role="region" aria-label="Active accessibility profile">
-            <div class="transit-map-profile-pill-info">
-              <span class="transit-map-profile-dot" aria-hidden="true"></span>
-              <span class="transit-map-profile-pill-text" id="map-profile-pill-text">Power Chair &middot; 4% Flat</span>
-            </div>
-            <button class="transit-map-profile-switch-btn" id="edit-switch-profile-btn" type="button">
-              Edit / Switch Profile
-            </button>
-          </div>
-
-          <div class="transit-map-header">
-            <h2 id="map-panel-heading">Washington Accessibility Map</h2>
-            <div class="transit-map-controls" role="group" aria-label="Map navigation controls">
-              <button class="transit-map-ctrl-btn" id="map-zoom-in" type="button" aria-label="Zoom in">+</button>
-              <button class="transit-map-ctrl-btn" id="map-zoom-out" type="button" aria-label="Zoom out">&minus;</button>
-              <button class="transit-map-ctrl-btn" id="map-recenter" type="button" aria-label="Recenter map on route">Recenter</button>
-            </div>
-          </div>
-          <div class="transit-map-legend" role="group" aria-label="Toggle map accessibility layers">
-            <button class="legend-toggle" type="button" data-layer="elev-ok" aria-pressed="true"><span class="legend-dot is-ok" aria-hidden="true"></span>Working Elevator</button>
-            <button class="legend-toggle" type="button" data-layer="elev-out" aria-pressed="true"><span class="legend-dot is-out" aria-hidden="true"></span>Elevator Out</button>
-            <button class="legend-toggle" type="button" data-layer="curb-ramp" aria-pressed="true"><span class="legend-dot is-ramp" aria-hidden="true"></span>SDOT Curb Ramp</button>
-            <button class="legend-toggle" type="button" data-layer="barrier" aria-pressed="true"><span class="legend-dot is-barrier" aria-hidden="true"></span>Reported Barrier</button>
-          </div>
-          <div id="transit-map" class="transit-map-canvas" tabindex="0" role="region" aria-label="Interactive map of Washington showing step-free routes, elevator status, curb ramps, and reported barriers"></div>
+        <!-- Tab 2: Live Elevator & Barrier Alerts -->
+        <section class="transit-tab-panel" id="panel-alerts" role="tabpanel" aria-labelledby="tab-alerts" hidden>
+          <h2 class="visually-hidden">Live Elevator and Barrier Alerts</h2>
+          <ul class="transit-alert-list" id="live-alert-list" aria-live="polite"></ul>
         </section>
       </div>
 
-      <!-- Live Elevator Outages & Community Barrier Feed -->
-      <section class="transit-alerts-section" aria-labelledby="alerts-heading">
-        <div class="transit-alerts-header">
-          <h2 id="alerts-heading">Live Elevator &amp; Barrier Feed</h2>
-          <button class="button secondary" id="open-barrier-dialog-secondary" type="button">Report a Barrier</button>
-        </div>
-        <ul class="transit-alert-list" id="live-alert-list" aria-live="polite"></ul>
-      </section>
-    </div>
+      <!-- Compact Docked Footer (never overlaps map controls or accessibility widget) -->
+      <footer class="transit-sidebar-footer" aria-label="Site footer">
+        <a href="privacy.html">Privacy &amp; Data Use</a>
+        <span>&copy; 2026 AccessAI</span>
+      </footer>
+    </aside>
   </main>
 
-  <!-- Two-Tap Accessible "Report a Barrier" Modal -->
+  <!-- Accessible "Report a Barrier" Modal -->
   <dialog id="barrier-dialog" class="transit-dialog" aria-labelledby="barrier-dialog-title" aria-describedby="barrier-dialog-desc">
     <form class="transit-dialog-inner" id="barrier-report-form" method="dialog">
       <div class="transit-dialog-header">
         <div>
           <h2 id="barrier-dialog-title">Report an Accessibility Barrier</h2>
-          <p id="barrier-dialog-desc" class="transit-lead">Two taps to alert nearby riders and update step-free route warnings immediately.</p>
+          <p id="barrier-dialog-desc" class="transit-dialog-sub">Alert nearby riders and update step-free route warnings immediately.</p>
         </div>
         <button class="transit-dialog-close" id="close-barrier-dialog" type="button" aria-label="Close report barrier dialog">&times;</button>
       </div>
 
       <fieldset class="transit-fieldset">
-        <legend>1. Select Barrier Type</legend>
+        <legend>Barrier Type</legend>
         <div class="transit-barrier-types" role="group" aria-label="Barrier type">
           <button class="transit-barrier-type-btn is-active" type="button" data-barrier-type="Broken Elevator" aria-pressed="true">Broken Elevator</button>
           <button class="transit-barrier-type-btn" type="button" data-barrier-type="Blocked Curb Cut" aria-pressed="false">Blocked Curb Cut</button>
@@ -334,95 +274,58 @@
       </fieldset>
 
       <div class="transit-field">
-        <label for="barrier-location">2. Location / Station (any WA address or station)</label>
+        <label for="barrier-location">Location or Station</label>
         <input id="barrier-location" name="location" type="text" list="wa-places" value="Capitol Hill Station" placeholder="e.g., Bellevue Transit Center, 3rd Ave &amp; Pine St" required>
       </div>
 
       <div class="transit-field">
-        <label for="barrier-note">Optional Note (e.g., which entrance or corner)</label>
+        <label for="barrier-note">Details (optional)</label>
         <input id="barrier-note" name="note" type="text" placeholder="e.g., Construction cones blocking NW curb ramp">
       </div>
 
       <div class="transit-dialog-actions">
-        <button class="button secondary" id="cancel-barrier-dialog" type="button">Cancel</button>
-        <button class="button primary" id="submit-barrier-report" type="submit">Submit Barrier Report</button>
+        <button class="transit-btn-secondary" id="cancel-barrier-dialog" type="button">Cancel</button>
+        <button class="transit-btn-primary" id="submit-barrier-report" type="submit">Submit Report</button>
       </div>
     </form>
   </dialog>
 
-  <footer class="site-footer" aria-label="Site footer">
-    <a href="privacy.html">Privacy &amp; Data Use</a>
-    <a href="#main-content">Back to top</a>
-    <span>&copy; 2026 AccessAI</span>
-  </footer>
-
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://unpkg.com/lenis@1.3.26/dist/lenis.min.js"></script>
   <script src="./scripts/page-transitions.js?v=4"></script>
   <script src="./scripts/accessibility-settings.js?v=10"></script>
-  <script src="./js/transit-routing.js?v=4"></script>
-  <script src="./js/transit-map.js?v=1"></script>
+  <script src="./js/transit-routing.js?v=2"></script>
   <script>
     (() => {
       'use strict';
 
       const Routing = window.TransitAccessRouting;
-      const MapLib = window.TransitAccessMap;
       if (!Routing) return;
 
       let profile = Routing.loadMobilityProfile();
-      let draftProfile = Object.assign({}, Routing.DEFAULT_PROFILE);
-      let currentStep = 1;
-      let isTransitioning = false;
-      let isEditingExisting = false;
-      let welcomeTimer = null;
       let selectedBarrierType = 'Broken Elevator';
-      let mapController = null;
+      let map = null;
+      let mapLoaded = false;
+      let activeMarkers = [];
       let latestRoute = null;
       let latestCurbRamps = null;
       let latestAlerts = [];
       let suggestTimer = null;
-      const visibleLayers = {
-        'elev-ok': true,
-        'elev-out': true,
-        'curb-ramp': true,
-        barrier: true
-      };
-      let isSpeaking = false;
 
       const els = {
-        // Onboarding & Welcome
-        onboardingStage: document.getElementById('transit-onboarding'),
-        onboardingProgressHeader: document.getElementById('onboarding-progress-header'),
-        onboardingStepLabel: document.getElementById('onboarding-step-label'),
-        onboardingProgressBar: document.getElementById('onboarding-progressbar'),
-        onboardingProgressFill: document.getElementById('onboarding-progress-fill'),
-        onboardingQuestions: document.getElementById('onboarding-questions'),
-        slides: Array.from(document.querySelectorAll('.transit-question-slide')),
-        fullNameInput: document.getElementById('onboarding-full-name'),
-        nameError: document.getElementById('onboarding-name-error'),
-        nameContinueBtn: document.getElementById('onboarding-name-continue'),
-        editCurrentBtn: document.getElementById('onboarding-edit-current-btn'),
-        deviceButtons: Array.from(document.querySelectorAll('#onboarding-questions [data-device]')),
-        slopeButtons: Array.from(document.querySelectorAll('#onboarding-questions [data-slope]')),
+        app: document.getElementById('main-content'),
+        sidebar: document.getElementById('transit-sidebar'),
+        toggleSidebarBtn: document.getElementById('toggle-sidebar-btn'),
+        mobileSheetHandle: document.getElementById('mobile-sheet-handle'),
+        mobileToggleBtns: Array.from(document.querySelectorAll('[data-mobile-mode]')),
+        activeProfileSummary: document.getElementById('active-profile-summary'),
+        toggleProfileBtn: document.getElementById('toggle-profile-btn'),
+        doneProfileBtn: document.getElementById('done-profile-btn'),
+        profileEditor: document.getElementById('profile-editor'),
+        deviceButtons: Array.from(document.querySelectorAll('[data-device]')),
+        slopeButtons: Array.from(document.querySelectorAll('[data-slope]')),
         curbCutsCheck: document.getElementById('pref-curb-cuts'),
         pavedPadsCheck: document.getElementById('pref-paved-pads'),
-        finishBtn: document.getElementById('onboarding-finish-btn'),
-        backButtons: Array.from(document.querySelectorAll('[data-nav="back"]')),
-        nextButtons: Array.from(document.querySelectorAll('[data-nav="next"]')),
-        welcomeScreen: document.getElementById('transit-welcome-screen'),
-        welcomeBadge: document.getElementById('welcome-badge'),
-        welcomeHeading: document.getElementById('welcome-heading'),
-        welcomeSubtitle: document.getElementById('welcome-subtitle'),
-        welcomeSkipBtn: document.getElementById('welcome-skip-btn'),
-
-        // Main Map App Shell & Profile Pill
-        appShell: document.getElementById('transit-app-shell'),
-        mapProfilePillText: document.getElementById('map-profile-pill-text'),
-        editSwitchProfileBtn: document.getElementById('edit-switch-profile-btn'),
-
-        // Trip Planner & Route UI
+        saveStatus: document.getElementById('profile-save-status'),
         form: document.getElementById('trip-planner-form'),
         originInput: document.getElementById('trip-origin'),
         destInput: document.getElementById('trip-destination'),
@@ -430,36 +333,47 @@
         planBtn: document.getElementById('plan-route-btn'),
         formError: document.getElementById('trip-form-error'),
         waDatalist: document.getElementById('wa-places'),
+        presetsWrap: document.getElementById('transit-presets'),
         presetButtons: Array.from(document.querySelectorAll('.transit-preset-btn')),
-        viewButtons: Array.from(document.querySelectorAll('[data-view-mode]')),
-        legendButtons: Array.from(document.querySelectorAll('.legend-toggle[data-layer]')),
-        zoomInBtn: document.getElementById('map-zoom-in'),
-        zoomOutBtn: document.getElementById('map-zoom-out'),
-        recenterBtn: document.getElementById('map-recenter'),
-        dataStatus: document.getElementById('data-source-status'),
-        workspace: document.getElementById('transit-workspace'),
+        tabDirections: document.getElementById('tab-directions'),
+        tabAlerts: document.getElementById('tab-alerts'),
+        panelDirections: document.getElementById('panel-directions'),
+        panelAlerts: document.getElementById('panel-alerts'),
+        alertsCount: document.getElementById('alerts-count'),
         routeHeading: document.getElementById('route-summary-heading'),
+        routeStatusBadge: document.getElementById('route-status-badge'),
         routeBanner: document.getElementById('route-reroute-banner'),
         routeWarnings: document.getElementById('route-warnings'),
         routeMetrics: document.getElementById('route-metrics'),
         routeSteps: document.getElementById('route-step-list'),
-        toggleVoiceBtn: document.getElementById('toggle-voice-btn'),
-        toggleVoiceLabel: document.getElementById('toggle-voice-label'),
         alertList: document.getElementById('live-alert-list'),
         announcer: document.getElementById('transit-live-announcer'),
-
-        // Barrier Dialog
         dialog: document.getElementById('barrier-dialog'),
         openDialogBtn: document.getElementById('open-barrier-dialog'),
-        openDialogSecondaryBtn: document.getElementById('open-barrier-dialog-secondary'),
         closeDialogBtn: document.getElementById('close-barrier-dialog'),
         cancelDialogBtn: document.getElementById('cancel-barrier-dialog'),
         barrierForm: document.getElementById('barrier-report-form'),
         barrierTypeBtns: Array.from(document.querySelectorAll('[data-barrier-type]')),
         barrierLocation: document.getElementById('barrier-location'),
         barrierNote: document.getElementById('barrier-note'),
-        // Map
-        mapContainer: document.getElementById('transit-map')
+        mapContainer: document.getElementById('transit-map'),
+        mapFallback: document.getElementById('transit-map-fallback')
+      };
+
+      const STEP_ICONS = {
+        ELEVATOR: '<svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="13" height="13" rx="2.5"></rect><path d="M7.5 11.5L10 8.5L12.5 11.5"></path><path d="M10 13.5V8.5"></path></svg>',
+        RAIL: '<svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="3" width="11" height="11.5" rx="2.5"></rect><path d="M4.5 9.5H15.5"></path><circle cx="7.5" cy="12" r="0.8" fill="currentColor"></circle><circle cx="12.5" cy="12" r="0.8" fill="currentColor"></circle><path d="M7 14.5L5.5 17.5M13 14.5L14.5 17.5"></path></svg>',
+        BUS: '<svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="13" height="11" rx="2"></rect><path d="M3.5 9.5H16.5"></path><circle cx="6.8" cy="12" r="0.8" fill="currentColor"></circle><circle cx="13.2" cy="12" r="0.8" fill="currentColor"></circle><path d="M5.5 14.5V16.8M14.5 14.5V16.8"></path></svg>',
+        TRANSIT: '<svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="13" height="11" rx="2"></rect><path d="M3.5 9.5H16.5"></path><circle cx="6.8" cy="12" r="0.8" fill="currentColor"></circle><circle cx="13.2" cy="12" r="0.8" fill="currentColor"></circle><path d="M5.5 14.5V16.8M14.5 14.5V16.8"></path></svg>',
+        ROLL: '<svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10H15"></path><path d="M11 6L15 10L11 14"></path></svg>'
+      };
+
+      const STEP_LABELS = {
+        ELEVATOR: 'Elevator',
+        RAIL: 'Rail',
+        BUS: 'Bus',
+        TRANSIT: 'Transit',
+        ROLL: 'Roll'
       };
 
       function announce(message) {
@@ -470,403 +384,114 @@
         }, 40);
       }
 
-      // Voice / Audio Turn-by-Turn Guidance (Web Speech API)
-      function updateVoiceButtonUI() {
-        if (!els.toggleVoiceBtn || !els.toggleVoiceLabel) return;
-        const supported = typeof window !== 'undefined' && 'speechSynthesis' in window;
-        if (!supported) {
-          els.toggleVoiceBtn.hidden = true;
-          return;
-        }
-        els.toggleVoiceBtn.classList.toggle('is-speaking', isSpeaking);
-        els.toggleVoiceBtn.setAttribute('aria-pressed', String(isSpeaking));
-        els.toggleVoiceLabel.textContent = isSpeaking ? 'Stop Audio' : 'Read Route Aloud';
-      }
-
-      function stopSpeaking() {
-        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-          try {
-            window.speechSynthesis.cancel();
-          } catch (_) {}
-        }
-        isSpeaking = false;
-        updateVoiceButtonUI();
-      }
-
-      function speakRoute(route) {
-        if (!route || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-        stopSpeaking();
-        const lines = [
-          `${route.title}. Estimated time ${route.durationMin} minutes.`,
-          route.rerouteBanner
-        ];
-        if (Array.isArray(route.steps)) {
-          route.steps.forEach((step, idx) => {
-            lines.push(`Step ${idx + 1}, ${step.mode}: ${step.instruction} ${step.detail}`);
-          });
-        }
-        try {
-          const utterance = new window.SpeechSynthesisUtterance(lines.join(' '));
-          utterance.lang = 'en-US';
-          utterance.rate = 1.0;
-          utterance.onend = () => {
-            isSpeaking = false;
-            updateVoiceButtonUI();
-          };
-          utterance.onerror = () => {
-            isSpeaking = false;
-            updateVoiceButtonUI();
-          };
-          isSpeaking = true;
-          updateVoiceButtonUI();
-          window.speechSynthesis.speak(utterance);
-        } catch (_) {
-          isSpeaking = false;
-          updateVoiceButtonUI();
-        }
-      }
-
-      // =========================================================================
-      // One-Question-at-a-Time Onboarding Flow & "Hi, {name}" Welcome Transition
-      // =========================================================================
-      function syncOnboardingInputsFromDraft() {
-        if (els.fullNameInput) {
-          els.fullNameInput.value = draftProfile.fullName || '';
+      function syncProfileUI() {
+        const deviceMeta = Routing.DEVICE_META[profile.device] || Routing.DEVICE_META['power-chair'];
+        if (els.activeProfileSummary) {
+          els.activeProfileSummary.textContent = `${deviceMeta.label} \u00b7 Max ${profile.maxSlope}%`;
         }
         els.deviceButtons.forEach((btn) => {
-          const active = btn.dataset.device === draftProfile.device;
+          const active = btn.dataset.device === profile.device;
           btn.classList.toggle('is-active', active);
           btn.setAttribute('aria-pressed', String(active));
         });
         els.slopeButtons.forEach((btn) => {
-          const active = Number(btn.dataset.slope) === Number(draftProfile.maxSlope);
+          const active = Number(btn.dataset.slope) === Number(profile.maxSlope);
           btn.classList.toggle('is-active', active);
           btn.setAttribute('aria-pressed', String(active));
         });
-        if (els.curbCutsCheck) els.curbCutsCheck.checked = Boolean(draftProfile.requireCurbCuts);
-        if (els.pavedPadsCheck) els.pavedPadsCheck.checked = Boolean(draftProfile.pavedPadsOnly);
+        if (els.curbCutsCheck) els.curbCutsCheck.checked = Boolean(profile.requireCurbCuts);
+        if (els.pavedPadsCheck) els.pavedPadsCheck.checked = Boolean(profile.pavedPadsOnly);
       }
 
-      function updateProgressUI(stepNum) {
-        if (els.onboardingStepLabel) {
-          els.onboardingStepLabel.textContent = `Question ${stepNum} of 4`;
+      function setProfileEditorOpen(open) {
+        if (!els.profileEditor || !els.toggleProfileBtn) return;
+        els.profileEditor.hidden = !open;
+        els.toggleProfileBtn.setAttribute('aria-expanded', String(open));
+        els.toggleProfileBtn.textContent = open ? 'Close' : 'Edit';
+      }
+
+      function persistProfileAndReplan() {
+        profile = Routing.saveMobilityProfile(profile);
+        syncProfileUI();
+        if (els.saveStatus) {
+          const deviceLabel = (Routing.DEVICE_META[profile.device] || {}).label || 'Profile';
+          els.saveStatus.textContent = `Saved (${deviceLabel}, ${profile.maxSlope}%)`;
         }
-        if (els.onboardingProgressBar) {
-          els.onboardingProgressBar.setAttribute('aria-valuenow', String(stepNum));
+        updateRoute();
+      }
+
+      function setActiveTab(tabName) {
+        const isDirections = tabName === 'directions';
+        if (els.tabDirections) {
+          els.tabDirections.classList.toggle('is-active', isDirections);
+          els.tabDirections.setAttribute('aria-selected', String(isDirections));
         }
-        if (els.onboardingProgressFill) {
-          els.onboardingProgressFill.style.width = `${(stepNum / 4) * 100}%`;
+        if (els.tabAlerts) {
+          els.tabAlerts.classList.toggle('is-active', !isDirections);
+          els.tabAlerts.setAttribute('aria-selected', String(!isDirections));
         }
+        if (els.panelDirections) els.panelDirections.hidden = !isDirections;
+        if (els.panelAlerts) els.panelAlerts.hidden = isDirections;
       }
 
-      function focusStep(stepNum) {
-        window.setTimeout(() => {
-          if (stepNum === 1 && els.fullNameInput) {
-            els.fullNameInput.focus();
-            return;
-          }
-          const slide = els.slides.find((s) => Number(s.dataset.step) === stepNum);
-          if (!slide) return;
-          const heading = slide.querySelector('.transit-question-heading');
-          if (heading) heading.focus();
-        }, 40);
-      }
-
-      function goToStep(nextStep, direction) {
-        if (isTransitioning || nextStep === currentStep || nextStep < 1 || nextStep > 4) return;
-        const currentSlide = els.slides.find((s) => Number(s.dataset.step) === currentStep);
-        const nextSlide = els.slides.find((s) => Number(s.dataset.step) === nextStep);
-        if (!currentSlide || !nextSlide) return;
-
-        isTransitioning = true;
-        const dir = direction || (nextStep > currentStep ? 'forward' : 'back');
-        const leaveClass = dir === 'forward' ? 'is-leaving-forward' : 'is-leaving-back';
-        const enterClass = dir === 'forward' ? 'is-entering-forward' : 'is-entering-back';
-
-        currentSlide.classList.add(leaveClass);
-
-        window.setTimeout(() => {
-          currentSlide.hidden = true;
-          currentSlide.classList.remove(leaveClass);
-
-          nextSlide.classList.add(enterClass);
-          nextSlide.hidden = false;
-          // Trigger reflow so CSS transition plays cleanly
-          void nextSlide.offsetWidth;
-          nextSlide.classList.remove(enterClass);
-
-          currentStep = nextStep;
-          updateProgressUI(currentStep);
-          focusStep(currentStep);
-          isTransitioning = false;
-        }, 200);
-      }
-
-      function renderMapProfilePill() {
-        if (els.mapProfilePillText) {
-          els.mapProfilePillText.textContent = Routing.formatCompactProfilePill(profile);
+      function setDesktopSidebarOpen(open) {
+        if (!els.app || !els.toggleSidebarBtn) return;
+        els.app.dataset.sidebarOpen = String(open);
+        els.toggleSidebarBtn.setAttribute('aria-expanded', String(open));
+        els.toggleSidebarBtn.setAttribute('aria-label', open ? 'Collapse directions panel' : 'Expand directions panel');
+        els.toggleSidebarBtn.setAttribute('title', open ? 'Collapse directions panel' : 'Expand directions panel');
+        if (map && mapLoaded) {
+          window.setTimeout(() => {
+            map.resize();
+            fitRouteBounds();
+          }, 220);
         }
       }
 
-      function revealMapApp() {
-        if (welcomeTimer) {
-          window.clearTimeout(welcomeTimer);
-          welcomeTimer = null;
-        }
-        if (els.onboardingStage) els.onboardingStage.hidden = true;
-        if (els.appShell) els.appShell.hidden = false;
-
-        renderMapProfilePill();
-
-        if (!mapController) {
-          initMap();
-        } else {
-          window.setTimeout(() => mapController.resize(), 80);
-        }
-
-        refreshFeeds().then(() => updateRoute());
-        announce(`Map ready for ${profile.fullName || 'you'}. Active profile: ${Routing.formatCompactProfilePill(profile)}.`);
-      }
-
-      function showWelcomeTransition(activeProfile, wasMatched) {
-        profile = activeProfile;
-        if (welcomeTimer) {
-          window.clearTimeout(welcomeTimer);
-          welcomeTimer = null;
-        }
-        if (els.onboardingProgressHeader) els.onboardingProgressHeader.hidden = true;
-        if (els.onboardingQuestions) els.onboardingQuestions.hidden = true;
-        if (els.welcomeScreen) els.welcomeScreen.hidden = false;
-
-        const displayName = activeProfile.fullName || 'there';
-        if (els.welcomeHeading) {
-          els.welcomeHeading.textContent = `Hi, ${displayName}`;
-        }
-        if (els.welcomeBadge) {
-          els.welcomeBadge.textContent = wasMatched ? 'Welcome back \u00b7 Saved profile loaded' : 'Profile saved locally';
-        }
-        if (els.welcomeSubtitle) {
-          els.welcomeSubtitle.textContent = Routing.formatCompactProfilePill(activeProfile);
-        }
-
-        if (els.welcomeHeading) {
-          window.setTimeout(() => els.welcomeHeading.focus(), 30);
-        }
-
-        announce(`Hi, ${displayName}. ${wasMatched ? 'Loaded your saved accessibility profile.' : 'Saved your accessibility profile.'}`);
-
-        welcomeTimer = window.setTimeout(() => {
-          revealMapApp();
-        }, 1200);
-      }
-
-      function handleNameSubmit() {
-        const rawName = (els.fullNameInput ? els.fullNameInput.value : '').trim();
-        if (!rawName) {
-          if (els.nameError) {
-            els.nameError.textContent = 'Please enter your full name to continue.';
-            els.nameError.hidden = false;
-          }
-          if (els.fullNameInput) els.fullNameInput.focus();
-          return;
-        }
-        if (els.nameError) {
-          els.nameError.hidden = true;
-          els.nameError.textContent = '';
-        }
-
-        draftProfile.fullName = rawName;
-
-        // Smart Profile Lookup in localStorage (transitaccess_profiles_v1)
-        const matched = Routing.findProfileByName(rawName);
-        const sameAsCurrentInEdit =
-          isEditingExisting &&
-          Routing.normalizeNameKey(rawName) === Routing.normalizeNameKey(profile.fullName);
-
-        if (matched && !sameAsCurrentInEdit) {
-          // Returning user matched: load saved preferences, skip Q2-Q4, go straight to "Hi, {name}"
-          const loaded = Routing.saveNamedProfile(matched.fullName, matched);
-          showWelcomeTransition(loaded, true);
-          return;
-        }
-
-        if (matched && sameAsCurrentInEdit) {
-          // User kept their own name while editing -> prefill their current preferences and go to Q2
-          draftProfile = Object.assign({}, matched);
-        } else {
-          // New user -> start Q2-Q4 with clean defaults
-          draftProfile = Object.assign({}, Routing.DEFAULT_PROFILE, {
-            fullName: rawName,
-            requireCurbCuts: true,
-            pavedPadsOnly: true
-          });
-        }
-        syncOnboardingInputsFromDraft();
-        goToStep(2, 'forward');
-      }
-
-      function openOnboardingFlow(editMode) {
-        stopSpeaking();
-        if (welcomeTimer) {
-          window.clearTimeout(welcomeTimer);
-          welcomeTimer = null;
-        }
-        isEditingExisting = Boolean(editMode);
-        currentStep = 1;
-        isTransitioning = false;
-
-        draftProfile = isEditingExisting
-          ? Object.assign({}, profile)
-          : Object.assign({}, Routing.DEFAULT_PROFILE, { requireCurbCuts: true, pavedPadsOnly: true });
-
-        syncOnboardingInputsFromDraft();
-        updateProgressUI(1);
-
-        els.slides.forEach((slide) => {
-          const stepNum = Number(slide.dataset.step);
-          slide.hidden = stepNum !== 1;
-          slide.classList.remove('is-leaving-forward', 'is-leaving-back', 'is-entering-forward', 'is-entering-back');
+      function setMobileMode(mode) {
+        if (!els.app) return;
+        els.app.dataset.mobileView = mode;
+        document.body.classList.toggle('is-mobile-list', mode === 'list');
+        els.mobileToggleBtns.forEach((btn) => {
+          const active = btn.dataset.mobileMode === mode;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-pressed', String(active));
         });
-
-        if (els.nameError) {
-          els.nameError.hidden = true;
-          els.nameError.textContent = '';
+        if (map && mapLoaded) {
+          window.setTimeout(() => map.resize(), 220);
         }
-        if (els.editCurrentBtn) {
-          els.editCurrentBtn.hidden = !(isEditingExisting && profile.fullName);
-        }
-        if (els.welcomeScreen) els.welcomeScreen.hidden = true;
-        if (els.onboardingProgressHeader) els.onboardingProgressHeader.hidden = false;
-        if (els.onboardingQuestions) els.onboardingQuestions.hidden = false;
-        if (els.appShell) els.appShell.hidden = true;
-        if (els.onboardingStage) els.onboardingStage.hidden = false;
-
-        window.scrollTo({ top: 0, behavior: 'auto' });
-        focusStep(1);
       }
 
-      // Bind onboarding controls
-      if (els.nameContinueBtn) {
-        els.nameContinueBtn.addEventListener('click', handleNameSubmit);
+      function updatePresetsVisibility() {
+        if (!els.presetsWrap) return;
+        const destEmpty = !els.destInput || !els.destInput.value.trim();
+        const originEmpty = !els.originInput || !els.originInput.value.trim();
+        const focused = document.activeElement === els.destInput || document.activeElement === els.originInput;
+        els.presetsWrap.hidden = !(destEmpty || originEmpty || focused);
       }
 
-      if (els.editCurrentBtn) {
-        els.editCurrentBtn.addEventListener('click', () => {
-          draftProfile = Object.assign({}, profile);
-          syncOnboardingInputsFromDraft();
-          goToStep(2, 'forward');
-        });
-      }
-
-      if (els.fullNameInput) {
-        els.fullNameInput.addEventListener('input', () => {
-          if (els.nameError && !els.nameError.hidden) {
-            els.nameError.hidden = true;
-            els.nameError.textContent = '';
-          }
-        });
-      }
-
-      els.deviceButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          draftProfile.device = btn.dataset.device;
-          syncOnboardingInputsFromDraft();
-          window.setTimeout(() => goToStep(3, 'forward'), 140);
-        });
-      });
-
-      els.slopeButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          draftProfile.maxSlope = Number(btn.dataset.slope);
-          syncOnboardingInputsFromDraft();
-          window.setTimeout(() => goToStep(4, 'forward'), 140);
-        });
-      });
-
-      if (els.curbCutsCheck) {
-        els.curbCutsCheck.addEventListener('change', () => {
-          draftProfile.requireCurbCuts = els.curbCutsCheck.checked;
-        });
-      }
-
-      if (els.pavedPadsCheck) {
-        els.pavedPadsCheck.addEventListener('change', () => {
-          draftProfile.pavedPadsOnly = els.pavedPadsCheck.checked;
-        });
-      }
-
-      els.backButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          goToStep(currentStep - 1, 'back');
-        });
-      });
-
-      els.nextButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          goToStep(currentStep + 1, 'forward');
-        });
-      });
-
-      function handleFinishOnboarding() {
-        const saved = Routing.saveNamedProfile(draftProfile.fullName, {
-          device: draftProfile.device,
-          maxSlope: draftProfile.maxSlope,
-          requireCurbCuts: Boolean(draftProfile.requireCurbCuts),
-          pavedPadsOnly: Boolean(draftProfile.pavedPadsOnly),
-          avoidStairs: true
-        });
-        showWelcomeTransition(saved, false);
-      }
-
-      if (els.finishBtn) {
-        els.finishBtn.addEventListener('click', handleFinishOnboarding);
-      }
-
-      if (els.welcomeSkipBtn) {
-        els.welcomeSkipBtn.addEventListener('click', revealMapApp);
-      }
-
-      if (els.editSwitchProfileBtn) {
-        els.editSwitchProfileBtn.addEventListener('click', () => openOnboardingFlow(true));
-      }
-
-      // Keyboard navigation (Enter to advance while in onboarding / welcome screen)
-      if (els.onboardingStage) {
-        els.onboardingStage.addEventListener('keydown', (e) => {
-          if (e.key !== 'Enter') return;
-          // Allow welcome screen Enter to skip immediately
-          if (els.welcomeScreen && !els.welcomeScreen.hidden) {
-            e.preventDefault();
-            revealMapApp();
-            return;
-          }
-          // Do not hijack Enter on Back button or choice buttons (their click handlers fire)
-          const activeTag = document.activeElement ? document.activeElement.tagName : '';
-          if (activeTag === 'BUTTON') return;
-
-          e.preventDefault();
-          if (currentStep === 1) {
-            handleNameSubmit();
-          } else if (currentStep === 2) {
-            goToStep(3, 'forward');
-          } else if (currentStep === 3) {
-            goToStep(4, 'forward');
-          } else if (currentStep === 4) {
-            handleFinishOnboarding();
-          }
-        });
-      }
-
-      // =========================================================================
-      // Route Rendering, MapLibre Map & Live Feeds
-      // =========================================================================
       function renderRoute(route) {
         latestRoute = route;
         if (els.routeHeading) {
-          els.routeHeading.textContent = route.title;
+          els.routeHeading.textContent = `${route.durationMin} min${Number.isFinite(route.distanceKm) ? ` \u00b7 ${route.distanceKm} km` : ''}`;
+        }
+        if (els.routeStatusBadge) {
+          els.routeStatusBadge.textContent = route.verifiedStepFree ? 'Step-Free' : 'Caution';
+          els.routeStatusBadge.classList.toggle('is-verified', Boolean(route.verifiedStepFree));
+          els.routeStatusBadge.classList.toggle('is-caution', !route.verifiedStepFree);
+        }
+        if (els.routeMetrics) {
+          const summaryParts = [
+            `Max ${route.maxInclinePct}% slope`,
+            `${route.curbRampsPct}% curb ramps`,
+            profile.pavedPadsOnly ? 'Paved pads' : 'Low-floor boarding'
+          ];
+          els.routeMetrics.textContent = summaryParts.join(' \u00b7 ');
         }
         if (els.routeBanner) {
-          els.routeBanner.textContent = route.rerouteBanner;
+          const hasBanner = Boolean(route.rerouteBanner && route.rerouteBanner.trim());
+          els.routeBanner.hidden = !hasBanner;
+          els.routeBanner.textContent = hasBanner ? route.rerouteBanner : '';
         }
 
         if (els.routeWarnings) {
@@ -885,60 +510,39 @@
           }
         }
 
-        if (els.routeMetrics) {
-          els.routeMetrics.innerHTML = '';
-          const pills = [
-            {
-              text: route.verifiedStepFree ? 'Verified Step-Free' : 'Caution: Barrier Reported',
-              verified: route.verifiedStepFree
-            },
-            { text: `${route.durationMin} min` }
-          ];
-          if (Number.isFinite(route.distanceKm)) {
-            pills.push({ text: `${route.distanceKm} km` });
-          }
-          pills.push(
-            { text: `Max Incline: ${route.maxInclinePct}%` },
-            { text: profile.requireCurbCuts ? `${route.curbRampsPct}% Curb Ramps` : 'Curb Ramps Optional' },
-            { text: profile.pavedPadsOnly ? 'Paved Boarding Pads Verified' : 'Low-Floor Boarding' }
-          );
-          pills.forEach((p) => {
-            const span = document.createElement('span');
-            span.className = 'transit-metric-pill' + (p.verified ? ' is-verified' : '');
-            span.textContent = p.text;
-            els.routeMetrics.appendChild(span);
-          });
-        }
-
         if (els.routeSteps) {
           els.routeSteps.innerHTML = '';
-          route.steps.forEach((step, idx) => {
+          route.steps.forEach((step) => {
             const li = document.createElement('li');
             li.className = 'transit-step-item';
 
-            const top = document.createElement('div');
-            top.className = 'transit-step-top';
+            const modeKey = (step.mode || 'ROLL').toUpperCase();
+            const badge = document.createElement('span');
+            badge.className = `transit-step-icon transit-step-icon--${modeKey.toLowerCase()}`;
+            badge.setAttribute('title', STEP_LABELS[modeKey] || modeKey);
+            badge.innerHTML = (STEP_ICONS[modeKey] || STEP_ICONS.ROLL)
+              + `<span class="visually-hidden">${STEP_LABELS[modeKey] || modeKey}</span>`;
 
-            const modeBadge = document.createElement('span');
-            modeBadge.className = 'transit-step-mode';
-            modeBadge.textContent = `Step ${idx + 1} \u00b7 ${step.mode}`;
-
-            const meta = document.createElement('span');
-            meta.className = 'transit-step-meta';
-            meta.textContent = `${step.distanceText} \u00b7 Slope: ${step.slopePct}%${step.curbCut ? ' \u00b7 Curb cuts OK' : ''}`;
-
-            top.appendChild(modeBadge);
-            top.appendChild(meta);
+            const content = document.createElement('div');
+            content.className = 'transit-step-content';
 
             const h3 = document.createElement('h3');
             h3.textContent = step.instruction;
 
-            const p = document.createElement('p');
-            p.textContent = step.detail;
+            const metaParts = [];
+            if (step.distanceText) metaParts.push(step.distanceText);
+            if (Number.isFinite(step.slopePct)) metaParts.push(`${step.slopePct}% slope`);
+            if (step.curbCut) metaParts.push('Curb cuts OK');
 
-            li.appendChild(top);
-            li.appendChild(h3);
-            li.appendChild(p);
+            const meta = document.createElement('p');
+            meta.className = 'transit-step-meta';
+            meta.textContent = metaParts.join(' \u00b7 ');
+
+            content.appendChild(h3);
+            content.appendChild(meta);
+
+            li.appendChild(badge);
+            li.appendChild(content);
             els.routeSteps.appendChild(li);
           });
         }
@@ -948,6 +552,10 @@
 
       function renderAlerts(alerts) {
         latestAlerts = alerts;
+        if (els.alertsCount) {
+          els.alertsCount.textContent = String(alerts.length);
+          els.alertsCount.setAttribute('aria-label', `${alerts.length} active alerts`);
+        }
         if (!els.alertList) return;
         els.alertList.innerHTML = '';
 
@@ -981,34 +589,202 @@
         renderMapData();
       }
 
-      function initMap() {
-        if (!els.mapContainer || !MapLib) return;
-        mapController = MapLib.createMapController({
-          container: els.mapContainer,
-          center: Routing.DEFAULT_CONFIG.seattleCenter,
-          zoom: 12.6,
-          onEngineReady: (activeEngine) => {
-            if (els.dataStatus) {
-              const modeLabel = activeEngine === 'leaflet' ? '2D Raster Map' : 'WebGL Vector/Raster Map';
-              els.dataStatus.textContent = `Washington Statewide Routing \u00b7 ${modeLabel} \u00b7 OSM, OSRM, GTFS-RT & OTP2`;
-            }
-            renderMapData(true);
-          }
-        });
-        mapController.init();
+      function fitRouteBounds() {
+        if (!map || !mapLoaded || !latestRoute || !Array.isArray(latestRoute.coordinates) || latestRoute.coordinates.length < 2) {
+          return;
+        }
+        const bounds = latestRoute.coordinates.reduce(
+          (b, coord) => b.extend(coord),
+          new window.maplibregl.LngLatBounds(latestRoute.coordinates[0], latestRoute.coordinates[0])
+        );
+        const isDesktop = window.innerWidth > 900;
+        const sidebarOpen = els.app && els.app.dataset.sidebarOpen !== 'false';
+        const padding = isDesktop
+          ? { top: 72, right: 72, bottom: 72, left: sidebarOpen ? 448 : 72 }
+          : { top: 72, right: 44, bottom: 110, left: 44 };
+        map.fitBounds(bounds, { padding, maxZoom: 14.8, duration: 450 });
       }
 
-      function renderMapData(shouldFitBounds) {
-        if (!mapController) return;
-        mapController.render({
-          route: latestRoute,
-          elevators: Routing.SEATTLE_ELEVATORS,
-          curbRamps: latestCurbRamps,
-          alerts: latestAlerts,
-          visibleLayers,
-          profile,
-          fitBounds: shouldFitBounds !== false
+      function initMap() {
+        if (!els.mapContainer || typeof window.maplibregl === 'undefined') {
+          if (els.mapFallback) {
+            els.mapFallback.innerHTML = '<p>Interactive map unavailable offline. Turn-by-turn accessible routing is active in the directions panel.</p>';
+          }
+          return;
+        }
+
+        try {
+          map = new window.maplibregl.Map({
+            container: 'transit-map',
+            center: Routing.DEFAULT_CONFIG.seattleCenter,
+            zoom: 12.6,
+            attributionControl: false,
+            style: {
+              version: 8,
+              sources: {
+                osm: {
+                  type: 'raster',
+                  tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+                  tileSize: 256,
+                  attribution: '&copy; OpenStreetMap contributors'
+                }
+              },
+              layers: [
+                {
+                  id: 'osm-tiles',
+                  type: 'raster',
+                  source: 'osm',
+                  minzoom: 0,
+                  maxzoom: 19
+                }
+              ]
+            }
+          });
+
+          map.addControl(new window.maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+          map.addControl(new window.maplibregl.AttributionControl({ compact: true }), 'bottom-right');
+
+          map.on('load', () => {
+            mapLoaded = true;
+            if (els.mapFallback) els.mapFallback.style.display = 'none';
+            map.addSource('step-free-route', {
+              type: 'geojson',
+              data: { type: 'FeatureCollection', features: [] }
+            });
+            map.addLayer({
+              id: 'step-free-route-casing',
+              type: 'line',
+              source: 'step-free-route',
+              paint: {
+                'line-color': '#ffffff',
+                'line-width': 9,
+                'line-opacity': 0.92
+              }
+            });
+            map.addLayer({
+              id: 'step-free-route-line',
+              type: 'line',
+              source: 'step-free-route',
+              paint: {
+                'line-color': '#005fcc',
+                'line-width': 5
+              }
+            });
+            renderMapData();
+          });
+        } catch (_) {
+          if (els.mapFallback) {
+            els.mapFallback.innerHTML = '<p>WebGL map could not initialize in this browser. Turn-by-turn accessible routing is available in the directions panel.</p>';
+          }
+        }
+      }
+
+      function renderMapData() {
+        if (!map || !mapLoaded) return;
+
+        activeMarkers.forEach((m) => m.remove());
+        activeMarkers = [];
+
+        if (latestRoute && Array.isArray(latestRoute.coordinates) && latestRoute.coordinates.length >= 2) {
+          const source = map.getSource('step-free-route');
+          if (source) {
+            source.setData({
+              type: 'Feature',
+              properties: { title: latestRoute.title },
+              geometry: {
+                type: 'LineString',
+                coordinates: latestRoute.coordinates
+              }
+            });
+          }
+
+          if (latestRoute.origin && Array.isArray(latestRoute.origin.coords)) {
+            const aEl = document.createElement('button');
+            aEl.type = 'button';
+            aEl.className = 'taw-marker taw-marker--endpoint';
+            aEl.textContent = 'A';
+            aEl.setAttribute('aria-label', `Origin: ${latestRoute.origin.name}`);
+            const aPopup = new window.maplibregl.Popup({ offset: 18 }).setHTML(
+              `<strong>Origin</strong><br><span>${latestRoute.origin.name}</span>`
+            );
+            activeMarkers.push(
+              new window.maplibregl.Marker({ element: aEl }).setLngLat(latestRoute.origin.coords).setPopup(aPopup).addTo(map)
+            );
+          }
+
+          if (latestRoute.destination && Array.isArray(latestRoute.destination.coords)) {
+            const bEl = document.createElement('button');
+            bEl.type = 'button';
+            bEl.className = 'taw-marker taw-marker--endpoint taw-marker--dest';
+            bEl.textContent = 'B';
+            bEl.setAttribute('aria-label', `Destination: ${latestRoute.destination.name}`);
+            const bPopup = new window.maplibregl.Popup({ offset: 18 }).setHTML(
+              `<strong>Destination</strong><br><span>${latestRoute.destination.name}</span>`
+            );
+            activeMarkers.push(
+              new window.maplibregl.Marker({ element: bEl }).setLngLat(latestRoute.destination.coords).setPopup(bPopup).addTo(map)
+            );
+          }
+
+          fitRouteBounds();
+        }
+
+        // Station elevator markers
+        Routing.SEATTLE_ELEVATORS.forEach((elev) => {
+          const isOut = elev.status === 'out-of-service';
+          const el = document.createElement('button');
+          el.type = 'button';
+          el.className = 'taw-marker ' + (isOut ? 'taw-marker--out' : 'taw-marker--ok');
+          el.textContent = isOut ? '!' : '\u2713';
+          el.setAttribute('aria-label', `${elev.name}: ${isOut ? 'Out of service' : 'Operational'}`);
+
+          const popup = new window.maplibregl.Popup({ offset: 18 }).setHTML(
+            `<strong>${elev.name}</strong><br><span>${elev.detail}</span><br><small>${elev.updatedAt}</small>`
+          );
+          const marker = new window.maplibregl.Marker({ element: el })
+            .setLngLat(elev.coords)
+            .setPopup(popup)
+            .addTo(map);
+          activeMarkers.push(marker);
         });
+
+        // Curb Ramp markers
+        if (latestCurbRamps && Array.isArray(latestCurbRamps.features)) {
+          latestCurbRamps.features.forEach((feat) => {
+            const props = feat.properties || {};
+            const el = document.createElement('button');
+            el.type = 'button';
+            el.className = 'taw-marker taw-marker--ramp';
+            el.setAttribute('aria-label', `Curb Ramp at ${props.location}`);
+            const popup = new window.maplibregl.Popup({ offset: 12 }).setHTML(
+              `<strong>Curb Ramp</strong><br><span>${props.location}</span><br><small>Slope: ${props.runningSlopePct}% &middot; ADA Compliant</small>`
+            );
+            const marker = new window.maplibregl.Marker({ element: el })
+              .setLngLat(feat.geometry.coordinates)
+              .setPopup(popup)
+              .addTo(map);
+            activeMarkers.push(marker);
+          });
+        }
+
+        // Crowdsourced barrier markers
+        latestAlerts
+          .filter((a) => a.source === 'crowdsourced' && Array.isArray(a.coords))
+          .forEach((barrier) => {
+            const el = document.createElement('button');
+            el.type = 'button';
+            el.className = 'taw-marker taw-marker--barrier';
+            el.textContent = '!';
+            el.setAttribute('aria-label', `Reported barrier: ${barrier.title}`);
+            const popup = new window.maplibregl.Popup({ offset: 18 }).setHTML(
+              `<strong>${barrier.title}</strong><br><span>${barrier.detail}</span>`
+            );
+            const marker = new window.maplibregl.Marker({ element: el })
+              .setLngLat(barrier.coords)
+              .setPopup(popup)
+              .addTo(map);
+            activeMarkers.push(marker);
+          });
       }
 
       async function updateRoute() {
@@ -1024,7 +800,8 @@
           els.planBtn.textContent = 'Routing\u2026';
         }
         if (els.routeBanner) {
-          els.routeBanner.textContent = `Finding step-free Washington route from ${origin} to ${dest}\u2026`;
+          els.routeBanner.hidden = false;
+          els.routeBanner.textContent = `Finding step-free route from ${origin} to ${dest}\u2026`;
         }
 
         try {
@@ -1035,7 +812,8 @@
               els.formError.hidden = false;
             }
             if (els.routeBanner) {
-              els.routeBanner.textContent = 'Enter a valid Washington State origin and destination to plan a step-free route.';
+              els.routeBanner.hidden = false;
+              els.routeBanner.textContent = 'Enter a valid Washington State origin and destination.';
             }
             announce(route.error);
             return;
@@ -1044,7 +822,7 @@
         } finally {
           if (els.planBtn) {
             els.planBtn.disabled = false;
-            els.planBtn.textContent = 'Plan Step-Free Route';
+            els.planBtn.textContent = 'Plan Route';
           }
         }
       }
@@ -1061,6 +839,7 @@
       function attachAutocomplete(inputEl) {
         if (!inputEl || !els.waDatalist) return;
         inputEl.addEventListener('input', () => {
+          updatePresetsVisibility();
           const q = inputEl.value.trim();
           if (q.length < 3) return;
           window.clearTimeout(suggestTimer);
@@ -1083,15 +862,82 @@
       attachAutocomplete(els.destInput);
       attachAutocomplete(els.barrierLocation);
 
-      // Voice Read-Aloud toggle button
-      if (els.toggleVoiceBtn) {
-        els.toggleVoiceBtn.addEventListener('click', () => {
-          if (isSpeaking) {
-            stopSpeaking();
-          } else if (latestRoute) {
-            speakRoute(latestRoute);
-          }
+      // Show/hide quick WA example chips on focus/empty
+      [els.originInput, els.destInput].forEach((inputEl) => {
+        if (!inputEl) return;
+        inputEl.addEventListener('focus', updatePresetsVisibility);
+        inputEl.addEventListener('blur', () => {
+          window.setTimeout(updatePresetsVisibility, 160);
         });
+      });
+
+      // Profile editor toggle & bindings
+      if (els.toggleProfileBtn) {
+        els.toggleProfileBtn.addEventListener('click', () => {
+          const isOpen = els.toggleProfileBtn.getAttribute('aria-expanded') === 'true';
+          setProfileEditorOpen(!isOpen);
+        });
+      }
+
+      if (els.doneProfileBtn) {
+        els.doneProfileBtn.addEventListener('click', () => setProfileEditorOpen(false));
+      }
+
+      els.deviceButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          profile.device = btn.dataset.device;
+          persistProfileAndReplan();
+        });
+      });
+
+      els.slopeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          profile.maxSlope = Number(btn.dataset.slope);
+          persistProfileAndReplan();
+        });
+      });
+
+      if (els.curbCutsCheck) {
+        els.curbCutsCheck.addEventListener('change', () => {
+          profile.requireCurbCuts = els.curbCutsCheck.checked;
+          persistProfileAndReplan();
+        });
+      }
+
+      if (els.pavedPadsCheck) {
+        els.pavedPadsCheck.addEventListener('change', () => {
+          profile.pavedPadsOnly = els.pavedPadsCheck.checked;
+          persistProfileAndReplan();
+        });
+      }
+
+      // Sidebar collapse (desktop) & mobile List/Map toggle
+      if (els.toggleSidebarBtn) {
+        els.toggleSidebarBtn.addEventListener('click', () => {
+          const isOpen = els.app && els.app.dataset.sidebarOpen !== 'false';
+          setDesktopSidebarOpen(!isOpen);
+        });
+      }
+
+      if (els.mobileSheetHandle) {
+        els.mobileSheetHandle.addEventListener('click', () => {
+          const current = els.app ? els.app.dataset.mobileView : 'list';
+          setMobileMode(current === 'list' ? 'map' : 'list');
+        });
+      }
+
+      els.mobileToggleBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setMobileMode(btn.dataset.mobileMode);
+        });
+      });
+
+      // Tabs (Directions / Alerts)
+      if (els.tabDirections) {
+        els.tabDirections.addEventListener('click', () => setActiveTab('directions'));
+      }
+      if (els.tabAlerts) {
+        els.tabAlerts.addEventListener('click', () => setActiveTab('alerts'));
       }
 
       // Swap origin and destination
@@ -1101,6 +947,7 @@
           const prev = els.originInput.value;
           els.originInput.value = els.destInput.value;
           els.destInput.value = prev;
+          setActiveTab('directions');
           updateRoute();
           announce(`Swapped origin and destination: ${els.originInput.value} to ${els.destInput.value}.`);
         });
@@ -1110,6 +957,7 @@
       if (els.form) {
         els.form.addEventListener('submit', async (e) => {
           e.preventDefault();
+          setActiveTab('directions');
           await updateRoute();
           if (latestRoute && !latestRoute.error) {
             announce(`Updated step-free route from ${els.originInput.value} to ${els.destInput.value}.`);
@@ -1118,64 +966,18 @@
       }
 
       els.presetButtons.forEach((btn) => {
+        btn.addEventListener('mousedown', (e) => e.preventDefault());
         btn.addEventListener('click', () => {
           if (els.originInput) els.originInput.value = btn.dataset.origin;
           if (els.destInput) els.destInput.value = btn.dataset.dest;
+          setActiveTab('directions');
           updateRoute();
+          if (els.presetsWrap) els.presetsWrap.hidden = true;
           announce(`Loaded route from ${btn.dataset.origin} to ${btn.dataset.dest}.`);
         });
       });
 
-      // Map navigation controls (Zoom In, Zoom Out, Recenter)
-      if (els.zoomInBtn) {
-        els.zoomInBtn.addEventListener('click', () => {
-          if (mapController) mapController.zoomIn();
-        });
-      }
-      if (els.zoomOutBtn) {
-        els.zoomOutBtn.addEventListener('click', () => {
-          if (mapController) mapController.zoomOut();
-        });
-      }
-      if (els.recenterBtn) {
-        els.recenterBtn.addEventListener('click', () => {
-          if (mapController) mapController.fitToActiveRoute();
-          announce('Map recentered on active route.');
-        });
-      }
-
-      // Interactive Legend Layer Toggles
-      els.legendButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const layerKey = btn.dataset.layer;
-          if (!layerKey) return;
-          visibleLayers[layerKey] = !visibleLayers[layerKey];
-          btn.setAttribute('aria-pressed', String(visibleLayers[layerKey]));
-          renderMapData(false);
-          announce(`${btn.textContent.trim()} layer ${visibleLayers[layerKey] ? 'shown' : 'hidden'}.`);
-        });
-      });
-
-      // View mode toggle (Split / Screen-Reader Text-Only / Map Focus)
-      els.viewButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const mode = btn.dataset.viewMode;
-          if (els.workspace) els.workspace.dataset.view = mode;
-          els.viewButtons.forEach((b) => {
-            const active = b === btn;
-            b.classList.toggle('is-active', active);
-            b.setAttribute('aria-pressed', String(active));
-          });
-          if (mapController && mode !== 'text') {
-            window.setTimeout(() => {
-              mapController.resize();
-              mapController.fitToActiveRoute();
-            }, 90);
-          }
-        });
-      });
-
-      // Two-tap Report a Barrier modal
+      // Report a Barrier modal
       const openDialog = () => {
         if (!els.dialog) return;
         if (els.barrierLocation && els.originInput && els.originInput.value.trim()) {
@@ -1198,7 +1000,6 @@
       };
 
       if (els.openDialogBtn) els.openDialogBtn.addEventListener('click', openDialog);
-      if (els.openDialogSecondaryBtn) els.openDialogSecondaryBtn.addEventListener('click', openDialog);
       if (els.closeDialogBtn) els.closeDialogBtn.addEventListener('click', closeDialog);
       if (els.cancelDialogBtn) els.cancelDialogBtn.addEventListener('click', closeDialog);
 
@@ -1229,13 +1030,16 @@
           closeDialog();
           await refreshFeeds();
           await updateRoute();
-          announce(`Barrier reported: ${selectedBarrierType} at ${location}. Live feed and route warnings updated.`);
+          setActiveTab('alerts');
+          announce(`Barrier reported: ${selectedBarrierType} at ${location}. Live alerts and route warnings updated.`);
         });
       }
 
-      // Initialize: launch the one-question-at-a-time onboarding flow before revealing the map
-      updateVoiceButtonUI();
-      openOnboardingFlow(false);
+      // Initialize
+      syncProfileUI();
+      updatePresetsVisibility();
+      initMap();
+      refreshFeeds().then(updateRoute);
     })();
   </script>
 </body>
