@@ -35,6 +35,7 @@
     metroAlertsUrl: null,
     sdotCurbRampsUrl: null,
     nominatimUrl: 'https://nominatim.openstreetmap.org/search',
+    nominatimReverseUrl: 'https://nominatim.openstreetmap.org/reverse',
     osrmBaseUrl: 'https://router.project-osrm.org/route/v1',
     // Center of Seattle / Puget Sound [lng, lat] for MapLibre GL JS
     seattleCenter: [-122.3321, 47.6062]
@@ -748,17 +749,147 @@
   }
 
   /**
+   * Returns popular Washington transit hubs and landmarks for empty-query autocomplete.
+   */
+  function getPopularSuggestions() {
+    const featuredKeys = [
+      'capitol hill station',
+      'downtown seattle / pioneer square',
+      'westlake station',
+      'space needle',
+      'pike place market',
+      'uw medical center',
+      'sea-tac airport',
+      'bellevue transit center',
+      'tacoma dome station',
+      'king street station'
+    ];
+    return featuredKeys
+      .map((k) => WA_LOCATIONS[k])
+      .filter(Boolean)
+      .map((loc) => ({
+        name: loc.name,
+        subtitle: `${loc.city}, WA`,
+        coords: loc.coords,
+        city: loc.city,
+        region: loc.region,
+        type: /station|transit center|terminal|airport/i.test(loc.name) ? 'station' : 'place'
+      }));
+  }
+
+  /**
+   * Reverse-geocodes [lat, lng] into a readable Washington address/landmark label.
+   * Falls back to the nearest known WA landmark if offline.
+   */
+  async function reverseGeocodeWashington(lat, lng, config) {
+    const coords = [Number(lng), Number(lat)];
+    const cfg = Object.assign({}, DEFAULT_CONFIG, config || {});
+
+    if (typeof fetch === 'function' && cfg.nominatimReverseUrl) {
+      let timerId = null;
+      try {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        if (controller) {
+          timerId = setTimeout(() => controller.abort(), 5000);
+        }
+        const params = new URLSearchParams({
+          lat: String(lat),
+          lon: String(lng),
+          format: 'json',
+          zoom: '17',
+          addressdetails: '1'
+        });
+        const res = await fetch(`${cfg.nominatimReverseUrl}?${params.toString()}`, {
+          headers: { Accept: 'application/json' },
+          signal: controller ? controller.signal : undefined
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const addr = (data && data.address) || {};
+          const primary =
+            data.name ||
+            addr.amenity ||
+            addr.building ||
+            (addr.house_number && addr.road ? `${addr.house_number} ${addr.road}` : addr.road) ||
+            addr.neighbourhood ||
+            addr.suburb ||
+            addr.city ||
+            addr.town ||
+            addr.county;
+          const city = addr.city || addr.town || addr.village || addr.suburb || addr.county || 'Washington';
+          const nearLabel = primary && primary.toLowerCase() !== city.toLowerCase()
+            ? `${primary}, ${city}`
+            : (primary || city);
+
+          return {
+            name: `Your Location (near ${nearLabel})`,
+            nearLabel,
+            fullAddress: data.display_name || nearLabel,
+            coords,
+            city,
+            region: inferRegionFromCoords(coords),
+            source: 'geolocation-nominatim'
+          };
+        }
+      } catch (_) {
+        // Fall through to nearest WA landmark fallback
+      } finally {
+        if (timerId) clearTimeout(timerId);
+      }
+    }
+
+    let nearest = null;
+    let bestKm = Infinity;
+    Object.values(WA_LOCATIONS).forEach((loc) => {
+      const d = haversineKm(coords, loc.coords);
+      if (d < bestKm) {
+        bestKm = d;
+        nearest = loc;
+      }
+    });
+
+    const nearLabel = nearest && bestKm < 30
+      ? nearest.name
+      : `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+
+    return {
+      name: `Your Location (near ${nearLabel})`,
+      nearLabel,
+      fullAddress: nearLabel,
+      coords,
+      city: nearest && bestKm < 30 ? nearest.city : 'Washington',
+      region: inferRegionFromCoords(coords),
+      source: 'geolocation-fallback'
+    };
+  }
+
+  /**
    * Returns Washington State autocomplete suggestions (local WA hubs + Nominatim).
    */
   async function searchWashingtonSuggestions(query, config) {
     const raw = String(query || '').trim();
-    if (raw.length < 2) return [];
+    if (!raw) return getPopularSuggestions();
     const lower = raw.toLowerCase();
 
-    const localMatches = Object.values(WA_LOCATIONS)
-      .filter((loc) => loc.name.toLowerCase().includes(lower) || loc.city.toLowerCase().includes(lower))
-      .slice(0, 4)
-      .map((loc) => ({ name: loc.name, subtitle: `${loc.city}, WA`, coords: loc.coords }));
+    const seenLocal = new Set();
+    const localMatches = [];
+    Object.values(WA_LOCATIONS).forEach((loc) => {
+      const key = loc.name.toLowerCase();
+      if (seenLocal.has(key)) return;
+      if (key.includes(lower) || loc.city.toLowerCase().includes(lower)) {
+        seenLocal.add(key);
+        localMatches.push({
+          name: loc.name,
+          subtitle: `${loc.city}, WA`,
+          coords: loc.coords,
+          city: loc.city,
+          region: loc.region,
+          type: /station|transit center|terminal|airport/i.test(loc.name) ? 'station' : 'place'
+        });
+      }
+    });
+
+    const results = localMatches.slice(0, 5);
 
     const cfg = Object.assign({}, DEFAULT_CONFIG, config || {});
     if (raw.length >= 3 && typeof fetch === 'function' && cfg.nominatimUrl) {
@@ -778,22 +909,29 @@
         });
         if (res.ok) {
           const items = await res.json();
-          const seen = new Set(localMatches.map((m) => m.name.toLowerCase()));
+          const seen = new Set(results.map((m) => m.name.toLowerCase()));
           (items || []).forEach((it) => {
             const label = it.display_name ? it.display_name.split(',').slice(0, 3).join(', ') : it.name;
             if (!label || seen.has(label.toLowerCase())) return;
+            const lng = parseFloat(it.lon);
+            const lat = parseFloat(it.lat);
+            if (!Number.isFinite(lng) || !Number.isFinite(lat)) return;
             seen.add(label.toLowerCase());
-            localMatches.push({
+            const city = (it.address && (it.address.city || it.address.town || it.address.village || it.address.county)) || 'Washington';
+            results.push({
               name: label,
-              subtitle: (it.address && (it.address.city || it.address.town || it.address.county)) || 'Washington',
-              coords: [parseFloat(it.lon), parseFloat(it.lat)]
+              subtitle: `${city}, WA`,
+              coords: [lng, lat],
+              city,
+              region: inferRegionFromCoords([lng, lat]),
+              type: 'address'
             });
           });
         }
       } catch (_) {}
     }
 
-    return localMatches.slice(0, 6);
+    return results.slice(0, 7);
   }
 
   /**
@@ -976,6 +1114,46 @@
     return warnings;
   }
 
+  function sliceRouteSegment(routeCoords, startFrac, endFrac) {
+    if (!Array.isArray(routeCoords) || routeCoords.length < 2) return [];
+    const lastIdx = routeCoords.length - 1;
+    const iStart = Math.max(0, Math.min(lastIdx - 1, Math.floor(startFrac * lastIdx)));
+    const iEnd = Math.max(iStart + 1, Math.min(lastIdx, Math.ceil(endFrac * lastIdx)));
+    return routeCoords.slice(iStart, iEnd + 1);
+  }
+
+  function findNearestCoordIndex(routeCoords, targetCoord) {
+    if (!Array.isArray(routeCoords) || !routeCoords.length || !Array.isArray(targetCoord)) return 0;
+    let bestIdx = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < routeCoords.length; i++) {
+      const d = haversineKm(routeCoords[i], targetCoord);
+      if (d < bestDist) {
+        bestDist = d;
+        bestIdx = i;
+      }
+    }
+    return bestIdx;
+  }
+
+  function resolveInputLocation(input, cfg) {
+    if (input && typeof input === 'object' && Array.isArray(input.coords) && input.coords.length === 2) {
+      const lng = Number(input.coords[0]);
+      const lat = Number(input.coords[1]);
+      if (Number.isFinite(lng) && Number.isFinite(lat)) {
+        return Promise.resolve({
+          name: input.name || `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
+          fullAddress: input.fullAddress || input.name || '',
+          coords: [lng, lat],
+          city: input.city || 'Washington',
+          region: input.region || inferRegionFromCoords([lng, lat]),
+          source: input.source || 'resolved'
+        });
+      }
+    }
+    return geocodeWashington(input, cfg);
+  }
+
   async function buildStatewideItinerary(origin, destination, profile, userBarriers, config) {
     const normalized = normalizeProfile(profile, true);
     const maxSlopeLimit = Number(normalized.maxSlope || 4);
@@ -1003,6 +1181,7 @@
       const fallbackCoords = useFlatRailCorridor
         ? [[-122.3204, 47.6196], [-122.3202, 47.6201], [-122.3285, 47.6152], [-122.3371, 47.6116], [-122.3340, 47.6068], [-122.3316, 47.6025], [-122.3316, 47.6021]]
         : [[-122.3204, 47.6196], [-122.3202, 47.6201], [-122.3209, 47.6152], [-122.3292, 47.6134], [-122.3374, 47.6111], [-122.3342, 47.6054], [-122.3316, 47.6021]];
+      const routeCoords = (osrm && osrm.coordinates.length >= 2) ? osrm.coordinates : fallbackCoords;
 
       const warnings = collectBarrierWarnings(origin, destination, maxInclinePct, maxSlopeLimit, userBarriers);
       const baseDuration = useFlatRailCorridor ? 27 : 24;
@@ -1028,7 +1207,7 @@
           : (avoidStairs
               ? 'Capitol Hill South Elevator Out \u2014 Automatically rerouted via North Elevator & Route 10.'
               : 'Capitol Hill South Elevator Out \u2014 Route 10 via Broadway & E Pine St.')) + paceNote,
-        coordinates: (osrm && osrm.coordinates.length >= 2) ? osrm.coordinates : fallbackCoords,
+        coordinates: routeCoords,
         steps: useFlatRailCorridor
           ? [
               {
@@ -1039,13 +1218,23 @@
                 detail: (avoidStairs
                   ? 'Operational elevator verified 4 min ago. Avoids out-of-service South Elevator and all stairs.'
                   : 'North Elevator verified operational; escalators/stairs also available at Broadway entrance.') + tactileSuffix,
-                slopePct: 2.1, curbCut: true, pavedPad: true, distanceText: '90 m'
+                slopePct: 2.1, curbCut: true, pavedPad: true,
+                distanceM: 90, durationSec: 120, distanceText: '90 m',
+                coords: [-122.3202, 47.6201],
+                endCoords: [-122.3202, 47.6201],
+                segmentCoords: [[-122.3204, 47.6196], [-122.3202, 47.6201]],
+                elevatorId: 'elev-cap-hill-north'
               },
               {
                 mode: 'RAIL',
                 instruction: 'Board Sound Transit 1 Line Southbound (Level Boarding).',
                 detail: `Zero-gap level boarding from platform to low-floor light rail car. Ride 3 stops to Pioneer Square.${extraTransferMin ? ' Extra +5 min transfer window added.' : ''}`,
-                slopePct: 0.0, curbCut: true, pavedPad: true, distanceText: `2.4 km (${9 + extraTransferMin} min)`
+                slopePct: 0.0, curbCut: true, pavedPad: true,
+                distanceM: 2400, durationSec: (9 + extraTransferMin) * 60,
+                distanceText: `2.4 km (${9 + extraTransferMin} min)`,
+                coords: [-122.3371, 47.6116],
+                endCoords: [-122.3316, 47.6025],
+                segmentCoords: sliceRouteSegment(routeCoords, 0.05, 0.90)
               },
               {
                 mode: avoidStairs ? 'ELEVATOR' : 'STATION',
@@ -1053,13 +1242,23 @@
                   ? 'Exit via Pioneer Square North Mezzanine Elevator to 3rd Ave & James St.'
                   : 'Exit Pioneer Square Station to 3rd Ave & James St (elevator or escalator).',
                 detail: 'Operational elevator verified 5 min ago. Direct exit onto wide paved plaza.' + tactileSuffix,
-                slopePct: 1.8, curbCut: true, pavedPad: true, distanceText: '65 m'
+                slopePct: 1.8, curbCut: true, pavedPad: true,
+                distanceM: 65, durationSec: 90, distanceText: '65 m',
+                coords: [-122.3316, 47.6025],
+                endCoords: [-122.3314, 47.6025],
+                segmentCoords: [[-122.3316, 47.6025], [-122.3314, 47.6025]],
+                elevatorId: 'elev-pioneer-north'
               },
               {
                 mode: 'ROLL',
                 instruction: 'Continue south on 3rd Ave to Downtown Seattle / Pioneer Square.',
                 detail: `SDOT verified tactile curb ramps at every crossing. Peak running slope 3.6% (within your ${maxSlopeLimit}% limit).${tactileSuffix}`,
-                slopePct: 3.6, curbCut: true, pavedPad: true, distanceText: '180 m'
+                slopePct: 3.6, curbCut: true, pavedPad: true,
+                distanceM: 180, durationSec: 180, distanceText: '180 m',
+                coords: [-122.3314, 47.6025],
+                endCoords: [-122.3316, 47.6021],
+                segmentCoords: sliceRouteSegment(routeCoords, 0.88, 1.0),
+                curbRampId: 'SDOT-CR-3091'
               }
             ]
           : [
@@ -1069,19 +1268,35 @@
                   ? 'Bypass South Elevator outage using Capitol Hill North Elevator at Broadway & E John St.'
                   : 'Head south from Capitol Hill Station along Broadway to E Pine St.',
                 detail: 'Operational elevator verified 4 min ago. Level sidewalk south to E Pine St.' + tactileSuffix,
-                slopePct: 3.4, curbCut: true, pavedPad: true, distanceText: '140 m'
+                slopePct: 3.4, curbCut: true, pavedPad: true,
+                distanceM: 140, durationSec: 150, distanceText: '140 m',
+                coords: [-122.3202, 47.6201],
+                endCoords: [-122.3209, 47.6152],
+                segmentCoords: [[-122.3204, 47.6196], [-122.3202, 47.6201], [-122.3209, 47.6152]],
+                elevatorId: 'elev-cap-hill-north'
               },
               {
                 mode: 'BUS',
                 instruction: 'Board King County Metro Route 10 Southbound at E Pine St & Broadway.',
                 detail: `Low-floor kneeling coach with deployable ramp${normalized.pavedPadsOnly ? ' and paved concrete boarding pad' : ''}.${extraTransferMin ? ' +5 min boarding & transfer buffer applied.' : ''}`,
-                slopePct: 0.0, curbCut: true, pavedPad: true, distanceText: `2.1 km (${13 + extraTransferMin} min)`
+                slopePct: 0.0, curbCut: true, pavedPad: true,
+                distanceM: 2100, durationSec: (13 + extraTransferMin) * 60,
+                distanceText: `2.1 km (${13 + extraTransferMin} min)`,
+                coords: [-122.3292, 47.6134],
+                endCoords: [-122.3314, 47.6025],
+                segmentCoords: sliceRouteSegment(routeCoords, 0.12, 0.90),
+                curbRampId: 'SDOT-CR-1088'
               },
               {
                 mode: 'ROLL',
                 instruction: 'Alight at 3rd Ave & James St (paved ADA pad) and continue to Pioneer Square.',
                 detail: `100% SDOT-verified curb cuts along 3rd Ave. Max incline 4.1%.${tactileSuffix}`,
-                slopePct: 4.1, curbCut: true, pavedPad: true, distanceText: '160 m'
+                slopePct: 4.1, curbCut: true, pavedPad: true,
+                distanceM: 160, durationSec: 180, distanceText: '160 m',
+                coords: [-122.3314, 47.6025],
+                endCoords: [-122.3316, 47.6021],
+                segmentCoords: sliceRouteSegment(routeCoords, 0.88, 1.0),
+                curbRampId: 'SDOT-CR-3091'
               }
             ],
         warnings,
@@ -1125,6 +1340,15 @@
         const meaningful = osrm.osrmSteps.filter((s, idx) => s.distance >= 15 || idx === 0 || idx === osrm.osrmSteps.length - 1).slice(0, 8);
         steps = meaningful.map((s, idx) => {
           const segSlope = Math.min(maxSlopeLimit, Number((2.2 + ((idx * 0.4) % 1.6)).toFixed(1)));
+          const loc = s.maneuver && Array.isArray(s.maneuver.location) ? s.maneuver.location : null;
+          const nextStep = meaningful[idx + 1];
+          const nextLoc = nextStep && nextStep.maneuver && Array.isArray(nextStep.maneuver.location)
+            ? nextStep.maneuver.location
+            : destination.coords;
+          const startIdx = loc ? findNearestCoordIndex(coords, loc) : Math.floor((idx / meaningful.length) * (coords.length - 1));
+          const endIdx = Math.max(startIdx + 1, nextLoc ? findNearestCoordIndex(coords, nextLoc) : Math.ceil(((idx + 1) / meaningful.length) * (coords.length - 1)));
+          const segCoords = coords.slice(startIdx, Math.min(coords.length, endIdx + 1));
+          const stepDistM = Math.max(20, Math.round(s.distance || 0));
           return {
             mode: normalized.device === 'walking' || isLowVision ? 'WALK' : 'ROLL',
             instruction: formatOSRMInstruction(s, idx, meaningful.length),
@@ -1134,7 +1358,12 @@
             slopePct: segSlope,
             curbCut: true,
             pavedPad: true,
-            distanceText: formatDistance(s.distance)
+            distanceM: stepDistM,
+            durationSec: Math.max(20, Math.round(stepDistM / (deviceInfo.walkSpeedMps * paceSpeedFactor))),
+            distanceText: formatDistance(s.distance),
+            coords: loc || coords[startIdx] || origin.coords,
+            endCoords: nextLoc || destination.coords,
+            segmentCoords: segCoords.length >= 2 ? segCoords : [loc || origin.coords, nextLoc || destination.coords]
           };
         });
       } else {
@@ -1146,7 +1375,12 @@
             slopePct: maxInclinePct,
             curbCut: true,
             pavedPad: true,
-            distanceText: formatDistance(distanceM)
+            distanceM: Math.round(distanceM),
+            durationSec: durationMin * 60,
+            distanceText: formatDistance(distanceM),
+            coords: origin.coords,
+            endCoords: destination.coords,
+            segmentCoords: coords
           }
         ];
       }
@@ -1165,6 +1399,10 @@
       const transitM = Math.max(500, distanceM - approachM - egressM);
       const moveMode = normalized.device === 'walking' || isLowVision ? 'WALK' : 'ROLL';
 
+      const seg1 = sliceRouteSegment(coords, 0, 0.12);
+      const seg2 = sliceRouteSegment(coords, 0.10, 0.90);
+      const seg3 = sliceRouteSegment(coords, 0.88, 1.0);
+
       steps = [
         {
           mode: moveMode,
@@ -1175,7 +1413,12 @@
           slopePct: Math.min(maxSlopeLimit, 3.1),
           curbCut: true,
           pavedPad: true,
-          distanceText: formatDistance(approachM)
+          distanceM: approachM,
+          durationSec: 240,
+          distanceText: formatDistance(approachM),
+          coords: seg1[0] || origin.coords,
+          endCoords: seg1[seg1.length - 1] || origin.coords,
+          segmentCoords: seg1.length >= 2 ? seg1 : [origin.coords, coords[Math.floor(coords.length * 0.1)] || destination.coords]
         },
         {
           mode: distanceKm > 85 ? 'RAIL' : 'TRANSIT',
@@ -1184,7 +1427,12 @@
           slopePct: 0.0,
           curbCut: true,
           pavedPad: true,
-          distanceText: `${(transitM / 1000).toFixed(1)} km (${transitMin + extraTransferMin} min)`
+          distanceM: transitM,
+          durationSec: (transitMin + extraTransferMin) * 60,
+          distanceText: `${(transitM / 1000).toFixed(1)} km (${transitMin + extraTransferMin} min)`,
+          coords: seg2[Math.floor(seg2.length / 2)] || origin.coords,
+          endCoords: seg2[seg2.length - 1] || destination.coords,
+          segmentCoords: seg2.length >= 2 ? seg2 : coords
         },
         {
           mode: moveMode,
@@ -1193,7 +1441,12 @@
           slopePct: maxInclinePct,
           curbCut: true,
           pavedPad: true,
-          distanceText: formatDistance(egressM)
+          distanceM: egressM,
+          durationSec: 240,
+          distanceText: formatDistance(egressM),
+          coords: seg3[0] || destination.coords,
+          endCoords: destination.coords,
+          segmentCoords: seg3.length >= 2 ? seg3 : [coords[Math.floor(coords.length * 0.9)] || origin.coords, destination.coords]
         }
       ];
     }
@@ -1246,27 +1499,30 @@
 
   /**
    * Plans a step-free trip between ANY two Washington State locations.
+   * Accepts either string queries or pre-resolved location objects ({ name, coords }).
    * Uses OTP2 if `config.otpEndpoint` is configured, otherwise geocodes via
    * Nominatim (WA-bounded) + routes via OSRM + Washington transit corridor layer.
    */
-  async function planTripWithOTP2(originText, destinationText, profile, config) {
+  async function planTripWithOTP2(originInput, destinationInput, profile, config) {
     const cfg = Object.assign({}, DEFAULT_CONFIG, config || {});
     const normalizedProfile = normalizeProfile(profile, true);
     const userBarriers = loadUserBarriers();
 
     const [origin, destination] = await Promise.all([
-      geocodeWashington(originText, cfg),
-      geocodeWashington(destinationText, cfg)
+      resolveInputLocation(originInput, cfg),
+      resolveInputLocation(destinationInput, cfg)
     ]);
 
     if (!origin) {
+      const label = typeof originInput === 'string' ? originInput : (originInput && originInput.name) || '';
       return {
-        error: `Could not locate "${originText}" in Washington State. Try a WA address, landmark, station, or city (e.g. "Bellevue Transit Center", "Spokane", or "1200 3rd Ave, Seattle").`
+        error: `Could not locate "${label}" in Washington State. Try a WA address, landmark, station, or city (e.g. "Bellevue Transit Center", "Spokane", or "1200 3rd Ave, Seattle").`
       };
     }
     if (!destination) {
+      const label = typeof destinationInput === 'string' ? destinationInput : (destinationInput && destinationInput.name) || '';
       return {
-        error: `Could not locate "${destinationText}" in Washington State. Try a WA address, landmark, station, or city (e.g. "Tacoma Dome", "Olympia", or "Pike Place Market").`
+        error: `Could not locate "${label}" in Washington State. Try a WA address, landmark, station, or city (e.g. "Tacoma Dome", "Olympia", or "Pike Place Market").`
       };
     }
 
@@ -1294,15 +1550,28 @@
             pavedBoardingPads: normalizedProfile.pavedPadsOnly,
             rerouteBanner: 'Live OpenTripPlanner 2 wheelchair-accessible itinerary.' + (extraTransferMin ? ' Includes +5 min transfer buffer.' : ''),
             coordinates: [origin.coords, destination.coords],
-            steps: itin.legs.map((leg) => ({
-              mode: leg.mode || 'TRANSIT',
-              instruction: `${leg.mode}: ${leg.from && leg.from.name ? leg.from.name : 'Origin'} to ${leg.to && leg.to.name ? leg.to.name : 'Destination'}`,
-              detail: leg.routeShortName ? `Route ${leg.routeShortName} (wheelchair accessible)` : 'Step-free segment',
-              slopePct: leg.mode === 'WALK' ? normalizedProfile.maxSlope : 0,
-              curbCut: true,
-              pavedPad: true,
-              distanceText: `${Math.round(leg.distance || 0)} m`
-            })),
+            steps: itin.legs.map((leg) => {
+              const fromCoord = leg.from && Number.isFinite(leg.from.lon) && Number.isFinite(leg.from.lat)
+                ? [leg.from.lon, leg.from.lat]
+                : origin.coords;
+              const toCoord = leg.to && Number.isFinite(leg.to.lon) && Number.isFinite(leg.to.lat)
+                ? [leg.to.lon, leg.to.lat]
+                : destination.coords;
+              return {
+                mode: leg.mode || 'TRANSIT',
+                instruction: `${leg.mode}: ${leg.from && leg.from.name ? leg.from.name : 'Origin'} to ${leg.to && leg.to.name ? leg.to.name : 'Destination'}`,
+                detail: leg.routeShortName ? `Route ${leg.routeShortName} (wheelchair accessible)` : 'Step-free segment',
+                slopePct: leg.mode === 'WALK' ? normalizedProfile.maxSlope : 0,
+                curbCut: true,
+                pavedPad: true,
+                distanceM: Math.round(leg.distance || 0),
+                durationSec: Math.round(leg.duration || 180),
+                distanceText: `${Math.round(leg.distance || 0)} m`,
+                coords: fromCoord,
+                endCoords: toCoord,
+                segmentCoords: [fromCoord, toCoord]
+              };
+            }),
             warnings: [],
             verifiedStepFree: true,
             profile: normalizedProfile,
@@ -1326,6 +1595,8 @@
     WA_LOCATIONS,
     SEATTLE_LOCATIONS,
     SEATTLE_ELEVATORS,
+    haversineKm,
+    formatDistance,
     normalizeNameKey,
     normalizeProfile,
     loadSavedProfiles,
@@ -1340,6 +1611,8 @@
     loadUserBarriers,
     saveUserBarrier,
     geocodeWashington,
+    reverseGeocodeWashington,
+    getPopularSuggestions,
     searchWashingtonSuggestions,
     detectWashingtonTransitAgency,
     buildOTP2QueryParams,

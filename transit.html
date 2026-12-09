@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
   <link rel="stylesheet" href="./styles/accessai-tabs.css?v=69">
   <link rel="stylesheet" href="./styles/accessibility-settings.css?v=8">
-  <link rel="stylesheet" href="./styles/transit.css?v=2">
+  <link rel="stylesheet" href="./styles/transit.css?v=4">
 </head>
 <body class="transit-page">
   <a class="skip-link" href="#main-content">Skip to trip planner</a>
@@ -55,6 +55,34 @@
         </div>
       </div>
 
+      <!-- Floating Live Turn-by-Turn Navigation HUD -->
+      <div class="transit-nav-hud" id="nav-hud" role="region" aria-label="Live turn-by-turn navigation" hidden>
+        <div class="transit-nav-hud-top">
+          <span class="transit-nav-step-badge" id="nav-step-badge">Step 1 &middot; ROLL</span>
+          <div class="transit-nav-top-actions">
+            <button class="transit-nav-pill-btn" id="nav-voice-btn" type="button" aria-pressed="true" aria-label="Mute voice guidance">
+              <span aria-hidden="true" id="nav-voice-icon">&#128266;</span>
+              <span id="nav-voice-label">Voice On</span>
+            </button>
+            <button class="transit-nav-pill-btn transit-nav-pill-btn--exit" id="nav-exit-btn" type="button">
+              Exit Navigation
+            </button>
+          </div>
+        </div>
+        <p class="transit-nav-instruction" id="nav-instruction">Starting step-free navigation&hellip;</p>
+        <div class="transit-nav-meta-row" id="nav-meta-row"></div>
+        <div class="transit-nav-footer">
+          <div class="transit-nav-eta">
+            <strong id="nav-eta-primary">Calculating remaining trip&hellip;</strong>
+            <span id="nav-gps-status">Waiting for GPS lock&hellip;</span>
+          </div>
+          <div class="transit-nav-step-controls">
+            <button class="transit-nav-step-btn" id="nav-prev-btn" type="button">Previous</button>
+            <button class="transit-nav-step-btn" id="nav-next-btn" type="button">Next Step</button>
+          </div>
+        </div>
+      </div>
+
       <!-- Floating Top-Right Map Actions (consolidated Report Barrier control) -->
       <div class="transit-map-actions">
         <button class="transit-report-btn" id="open-barrier-dialog" type="button">
@@ -64,6 +92,39 @@
             <circle cx="10" cy="14.2" r="0.6" fill="currentColor"></circle>
           </svg>
           <span>Report Barrier</span>
+        </button>
+      </div>
+
+      <!-- Floating Re-center Button during live navigation -->
+      <button class="transit-recenter-btn" id="nav-recenter-btn" type="button" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+          <circle cx="12" cy="12" r="7"></circle>
+        </svg>
+        <span>Re-center</span>
+      </button>
+
+      <!-- Bottom-Right Custom Map Controls (+, -, Locate Me, Fit Route) -->
+      <div class="transit-map-controls" role="group" aria-label="Map controls">
+        <div class="transit-map-ctrl-group">
+          <button class="transit-map-ctrl-btn" id="map-zoom-in-btn" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+          <button class="transit-map-ctrl-btn" id="map-zoom-out-btn" type="button" aria-label="Zoom out" title="Zoom out">&minus;</button>
+        </div>
+        <button class="transit-map-ctrl-btn transit-map-ctrl-btn--solo" id="map-locate-btn" type="button" aria-label="Locate me" title="Center map on my location">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+            <circle cx="12" cy="12" r="7"></circle>
+          </svg>
+        </button>
+        <button class="transit-map-ctrl-btn transit-map-ctrl-btn--solo" id="map-fit-route-btn" type="button" aria-label="Fit entire route" title="Fit entire route in view">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
         </button>
       </div>
 
@@ -150,7 +211,7 @@
         </div>
       </section>
 
-      <!-- Origin & Destination Inputs -->
+      <!-- Origin & Destination Inputs (Custom Keyboard-Accessible Autocomplete) -->
       <section class="transit-planner" aria-label="Plan a step-free route">
         <form id="trip-planner-form" novalidate>
           <div class="transit-route-inputs">
@@ -161,13 +222,57 @@
             </div>
 
             <div class="transit-route-fields">
-              <div class="transit-input-wrap">
+              <div class="transit-input-wrap transit-input-wrap--origin">
                 <label class="visually-hidden" for="trip-origin">Origin address, station, or city in Washington</label>
-                <input id="trip-origin" name="origin" type="text" list="wa-places" value="Capitol Hill Station" placeholder="Origin in Washington" autocomplete="off" required>
+                <input
+                  id="trip-origin"
+                  name="origin"
+                  type="text"
+                  value="Capitol Hill Station"
+                  placeholder="Your location or WA address"
+                  autocomplete="off"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-expanded="false"
+                  aria-controls="origin-autocomplete-list"
+                  required
+                >
+                <div class="transit-input-actions">
+                  <button class="transit-input-icon-btn" id="clear-origin-btn" type="button" aria-label="Clear origin" title="Clear origin">
+                    <span aria-hidden="true">&times;</span>
+                  </button>
+                  <button class="transit-input-icon-btn transit-input-icon-btn--geo" id="use-my-location-btn" type="button" aria-label="Use my current location" title="Use my current location">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="3"></circle>
+                      <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+                      <circle cx="12" cy="12" r="7"></circle>
+                    </svg>
+                  </button>
+                </div>
+                <ul id="origin-autocomplete-list" class="transit-autocomplete-list" role="listbox" aria-label="Origin suggestions" hidden></ul>
               </div>
+
               <div class="transit-input-wrap">
                 <label class="visually-hidden" for="trip-destination">Destination address, station, or city in Washington</label>
-                <input id="trip-destination" name="destination" type="text" list="wa-places" value="Downtown Seattle / Pioneer Square" placeholder="Destination in Washington" autocomplete="off" required>
+                <input
+                  id="trip-destination"
+                  name="destination"
+                  type="text"
+                  value="Downtown Seattle / Pioneer Square"
+                  placeholder="Destination in Washington"
+                  autocomplete="off"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-expanded="false"
+                  aria-controls="dest-autocomplete-list"
+                  required
+                >
+                <div class="transit-input-actions">
+                  <button class="transit-input-icon-btn" id="clear-dest-btn" type="button" aria-label="Clear destination" title="Clear destination">
+                    <span aria-hidden="true">&times;</span>
+                  </button>
+                </div>
+                <ul id="dest-autocomplete-list" class="transit-autocomplete-list" role="listbox" aria-label="Destination suggestions" hidden></ul>
               </div>
             </div>
 
@@ -182,6 +287,7 @@
           </div>
 
           <button class="transit-plan-btn" id="plan-route-btn" type="submit">Plan Route</button>
+          <p class="transit-geo-status" id="geo-status-msg" role="status" aria-live="polite" hidden></p>
           <p class="transit-form-error" id="trip-form-error" role="alert" hidden></p>
 
           <datalist id="wa-places">
@@ -228,6 +334,14 @@
               <span class="transit-status-badge is-verified" id="route-status-badge">Step-Free</span>
             </div>
             <p class="transit-route-stats" id="route-metrics">Calculating route&hellip;</p>
+            <div class="transit-summary-actions">
+              <button class="transit-start-nav-btn" id="start-nav-btn" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"></path>
+                </svg>
+                <span id="start-nav-label">Start Navigation</span>
+              </button>
+            </div>
           </div>
 
           <div class="transit-route-banner" id="route-reroute-banner" role="status">
@@ -293,7 +407,7 @@
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="./scripts/page-transitions.js?v=4"></script>
   <script src="./scripts/accessibility-settings.js?v=10"></script>
-  <script src="./js/transit-routing.js?v=2"></script>
+  <script src="./js/transit-routing.js?v=3"></script>
   <script>
     (() => {
       'use strict';
@@ -306,10 +420,28 @@
       let map = null;
       let mapLoaded = false;
       let activeMarkers = [];
+      let elevatorMarkersById = new Map();
+      let rampMarkersById = new Map();
+      let activeStepMarker = null;
+      let userDotMarker = null;
       let latestRoute = null;
       let latestCurbRamps = null;
       let latestAlerts = [];
-      let suggestTimer = null;
+      let selectedStepIndex = -1;
+
+      // Resolved locations (exact coords from Geolocation or Autocomplete)
+      let resolvedOrigin = null;
+      let resolvedDest = null;
+      let userLocation = null; // { coords: [lng, lat], accuracy: number }
+
+      // Live Turn-by-Turn Navigation state
+      let isNavigating = false;
+      let navStepIndex = 0;
+      let followUser = true;
+      let voiceEnabled = true;
+      let geoWatchId = null;
+
+      let barrierSuggestTimer = null;
 
       const els = {
         app: document.getElementById('main-content'),
@@ -329,6 +461,12 @@
         form: document.getElementById('trip-planner-form'),
         originInput: document.getElementById('trip-origin'),
         destInput: document.getElementById('trip-destination'),
+        clearOriginBtn: document.getElementById('clear-origin-btn'),
+        clearDestBtn: document.getElementById('clear-dest-btn'),
+        useMyLocationBtn: document.getElementById('use-my-location-btn'),
+        originList: document.getElementById('origin-autocomplete-list'),
+        destList: document.getElementById('dest-autocomplete-list'),
+        geoStatus: document.getElementById('geo-status-msg'),
         swapBtn: document.getElementById('swap-locations-btn'),
         planBtn: document.getElementById('plan-route-btn'),
         formError: document.getElementById('trip-form-error'),
@@ -342,10 +480,29 @@
         alertsCount: document.getElementById('alerts-count'),
         routeHeading: document.getElementById('route-summary-heading'),
         routeStatusBadge: document.getElementById('route-status-badge'),
+        startNavBtn: document.getElementById('start-nav-btn'),
+        startNavLabel: document.getElementById('start-nav-label'),
         routeBanner: document.getElementById('route-reroute-banner'),
         routeWarnings: document.getElementById('route-warnings'),
         routeMetrics: document.getElementById('route-metrics'),
         routeSteps: document.getElementById('route-step-list'),
+        navHud: document.getElementById('nav-hud'),
+        navStepBadge: document.getElementById('nav-step-badge'),
+        navVoiceBtn: document.getElementById('nav-voice-btn'),
+        navVoiceIcon: document.getElementById('nav-voice-icon'),
+        navVoiceLabel: document.getElementById('nav-voice-label'),
+        navExitBtn: document.getElementById('nav-exit-btn'),
+        navInstruction: document.getElementById('nav-instruction'),
+        navMetaRow: document.getElementById('nav-meta-row'),
+        navEtaPrimary: document.getElementById('nav-eta-primary'),
+        navGpsStatus: document.getElementById('nav-gps-status'),
+        navPrevBtn: document.getElementById('nav-prev-btn'),
+        navNextBtn: document.getElementById('nav-next-btn'),
+        navRecenterBtn: document.getElementById('nav-recenter-btn'),
+        mapZoomInBtn: document.getElementById('map-zoom-in-btn'),
+        mapZoomOutBtn: document.getElementById('map-zoom-out-btn'),
+        mapLocateBtn: document.getElementById('map-locate-btn'),
+        mapFitRouteBtn: document.getElementById('map-fit-route-btn'),
         alertList: document.getElementById('live-alert-list'),
         announcer: document.getElementById('transit-live-announcer'),
         dialog: document.getElementById('barrier-dialog'),
@@ -370,9 +527,11 @@
 
       const STEP_LABELS = {
         ELEVATOR: 'Elevator',
+        STATION: 'Station',
         RAIL: 'Rail',
         BUS: 'Bus',
         TRANSIT: 'Transit',
+        WALK: 'Walk',
         ROLL: 'Roll'
       };
 
@@ -382,6 +541,28 @@
         window.setTimeout(() => {
           els.announcer.textContent = message;
         }, 40);
+      }
+
+      function setGeoStatus(message, isError) {
+        if (!els.geoStatus) return;
+        if (!message) {
+          els.geoStatus.hidden = true;
+          els.geoStatus.textContent = '';
+          els.geoStatus.classList.remove('is-error');
+          return;
+        }
+        els.geoStatus.textContent = message;
+        els.geoStatus.classList.toggle('is-error', Boolean(isError));
+        els.geoStatus.hidden = false;
+      }
+
+      function syncClearButtons() {
+        if (els.clearOriginBtn && els.originInput) {
+          els.clearOriginBtn.hidden = !els.originInput.value.trim();
+        }
+        if (els.clearDestBtn && els.destInput) {
+          els.clearDestBtn.hidden = !els.destInput.value.trim();
+        }
       }
 
       function syncProfileUI() {
@@ -443,7 +624,7 @@
         if (map && mapLoaded) {
           window.setTimeout(() => {
             map.resize();
-            fitRouteBounds();
+            if (!isNavigating) fitRouteBounds();
           }, 220);
         }
       }
@@ -470,8 +651,776 @@
         els.presetsWrap.hidden = !(destEmpty || originEmpty || focused);
       }
 
+      // =========================================================================
+      // GeoJSON Accuracy Circle & Blue Dot on Map
+      // =========================================================================
+      function buildCirclePolygon(centerLngLat, radiusMeters, points) {
+        const steps = points || 48;
+        const [lng, lat] = centerLngLat;
+        const clampedRadius = Math.max(12, Math.min(Number(radiusMeters) || 35, 500));
+        const km = clampedRadius / 1000;
+        const coords = [];
+        const distanceX = km / (111.32 * Math.cos((lat * Math.PI) / 180));
+        const distanceY = km / 110.574;
+
+        for (let i = 0; i <= steps; i++) {
+          const theta = (i / steps) * (2 * Math.PI);
+          coords.push([lng + distanceX * Math.cos(theta), lat + distanceY * Math.sin(theta)]);
+        }
+
+        return {
+          type: 'Feature',
+          geometry: { type: 'Polygon', coordinates: [coords] },
+          properties: {}
+        };
+      }
+
+      function updateUserBlueDot(coords, accuracy) {
+        userLocation = { coords, accuracy: Number(accuracy) || 30 };
+        if (!map || !mapLoaded) return;
+
+        const accSrc = map.getSource('user-accuracy-circle');
+        if (accSrc) {
+          accSrc.setData(buildCirclePolygon(coords, userLocation.accuracy));
+        }
+
+        if (!userDotMarker) {
+          const dotEl = document.createElement('div');
+          dotEl.className = 'taw-blue-dot';
+          dotEl.setAttribute('role', 'img');
+          dotEl.setAttribute('aria-label', 'Your current GPS location');
+          userDotMarker = new window.maplibregl.Marker({ element: dotEl })
+            .setLngLat(coords)
+            .addTo(map);
+        } else {
+          userDotMarker.setLngLat(coords);
+        }
+      }
+
+      function formatGeolocationError(err) {
+        if (!err) return 'Unable to determine your current location. Type any Washington address instead.';
+        if (err.code === 1) {
+          return 'Location access was denied. Enable location permissions or type any Washington address above.';
+        }
+        if (err.code === 2) {
+          return 'Your GPS location is currently unavailable. Try again or type a Washington address.';
+        }
+        if (err.code === 3) {
+          return 'Location request timed out. Try again or type any Washington address above.';
+        }
+        return 'Unable to read your location. Type any Washington address or station above.';
+      }
+
+      function acquireCurrentPosition(opts) {
+        return new Promise((resolve, reject) => {
+          if (!navigator.geolocation) {
+            reject({ code: 0, message: 'Geolocation is not supported by this browser.' });
+            return;
+          }
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              resolve({
+                lat: pos.coords.latitude,
+                lng: pos.coords.longitude,
+                coords: [pos.coords.longitude, pos.coords.latitude],
+                accuracy: pos.coords.accuracy || 30
+              });
+            },
+            (err) => reject(err),
+            Object.assign({ enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }, opts || {})
+          );
+        });
+      }
+
+      async function useCurrentLocationAsOrigin({ silent = false, focusDest = true, centerMap = true } = {}) {
+        if (els.useMyLocationBtn) els.useMyLocationBtn.classList.add('is-loading');
+        if (!silent) setGeoStatus('Finding your current location\u2026', false);
+
+        try {
+          const pos = await acquireCurrentPosition();
+          updateUserBlueDot(pos.coords, pos.accuracy);
+
+          const rev = await Routing.reverseGeocodeWashington(pos.lat, pos.lng);
+          resolvedOrigin = rev;
+          if (els.originInput) {
+            els.originInput.value = rev.name;
+            syncClearButtons();
+          }
+
+          if (centerMap && map && mapLoaded) {
+            map.flyTo({ center: pos.coords, zoom: 14.8, duration: 550 });
+          }
+
+          if (!silent) {
+            setGeoStatus(`Origin set to ${rev.name} (\u00b1${Math.round(pos.accuracy)} m).`, false);
+            announce(`Origin set to ${rev.name}.`);
+          } else {
+            setGeoStatus('', false);
+          }
+
+          if (els.destInput && els.destInput.value.trim()) {
+            await updateRoute();
+          }
+          if (focusDest && els.destInput && !silent) {
+            els.destInput.focus();
+            els.destInput.select();
+          }
+          return rev;
+        } catch (err) {
+          if (!silent) {
+            const msg = formatGeolocationError(err);
+            setGeoStatus(msg, true);
+            announce(msg);
+          }
+          return null;
+        } finally {
+          if (els.useMyLocationBtn) els.useMyLocationBtn.classList.remove('is-loading');
+        }
+      }
+
+      async function locateUserOnMap() {
+        if (els.mapLocateBtn) els.mapLocateBtn.classList.add('is-active');
+        try {
+          const pos = await acquireCurrentPosition();
+          updateUserBlueDot(pos.coords, pos.accuracy);
+          if (map && mapLoaded) {
+            map.flyTo({ center: pos.coords, zoom: 15.5, duration: 550 });
+          }
+          if (isNavigating) {
+            followUser = true;
+            if (els.navRecenterBtn) els.navRecenterBtn.hidden = true;
+          }
+          setGeoStatus('', false);
+          announce('Centered map on your current location.');
+        } catch (err) {
+          const msg = formatGeolocationError(err);
+          setGeoStatus(msg, true);
+          announce(msg);
+        } finally {
+          if (els.mapLocateBtn) {
+            window.setTimeout(() => els.mapLocateBtn.classList.remove('is-active'), 400);
+          }
+        }
+      }
+
+      // =========================================================================
+      // Custom Keyboard-Accessible Autocomplete (Origin & Destination)
+      // =========================================================================
+      function createAutocomplete({ inputEl, listEl, includeGeoOption, onSelect }) {
+        if (!inputEl || !listEl) return;
+
+        let items = [];
+        let activeIdx = -1;
+        let debounceTimer = null;
+        let isOpen = false;
+
+        function close() {
+          isOpen = false;
+          activeIdx = -1;
+          listEl.hidden = true;
+          inputEl.setAttribute('aria-expanded', 'false');
+          inputEl.removeAttribute('aria-activedescendant');
+        }
+
+        function setActive(idx) {
+          const optionEls = Array.from(listEl.querySelectorAll('[role="option"]'));
+          if (!optionEls.length) {
+            activeIdx = -1;
+            inputEl.removeAttribute('aria-activedescendant');
+            return;
+          }
+          activeIdx = ((idx % optionEls.length) + optionEls.length) % optionEls.length;
+          optionEls.forEach((el, i) => {
+            const active = i === activeIdx;
+            el.classList.toggle('is-active', active);
+            el.setAttribute('aria-selected', String(active));
+            if (active) {
+              inputEl.setAttribute('aria-activedescendant', el.id);
+              el.scrollIntoView({ block: 'nearest' });
+            }
+          });
+        }
+
+        function render(suggestions) {
+          items = [];
+          listEl.innerHTML = '';
+
+          if (includeGeoOption) {
+            items.push({ isGeo: true, name: 'Use My Location', subtitle: 'Current GPS coordinates' });
+          }
+          (suggestions || []).forEach((s) => items.push(s));
+
+          if (!items.length) {
+            close();
+            return;
+          }
+
+          const prefix = listEl.id;
+          items.forEach((item, idx) => {
+            const li = document.createElement('li');
+            li.id = `${prefix}-opt-${idx}`;
+            li.className = 'transit-autocomplete-option' + (item.isGeo ? ' is-geo-option' : '');
+            li.setAttribute('role', 'option');
+            li.setAttribute('aria-selected', 'false');
+
+            const iconSpan = document.createElement('span');
+            iconSpan.className = 'transit-ac-icon';
+            iconSpan.setAttribute('aria-hidden', 'true');
+            iconSpan.innerHTML = item.isGeo
+              ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>'
+              : (item.type === 'station'
+                ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 11h16M8 17l-2 4M16 17l2 4"/></svg>'
+                : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg>');
+
+            const textWrap = document.createElement('span');
+            textWrap.className = 'transit-ac-text';
+
+            const nameSpan = document.createElement('span');
+            nameSpan.className = 'transit-ac-name';
+            nameSpan.textContent = item.name;
+
+            const subSpan = document.createElement('span');
+            subSpan.className = 'transit-ac-sub';
+            subSpan.textContent = item.subtitle || 'Washington State';
+
+            textWrap.appendChild(nameSpan);
+            textWrap.appendChild(subSpan);
+            li.appendChild(iconSpan);
+            li.appendChild(textWrap);
+
+            li.addEventListener('mousedown', (e) => {
+              e.preventDefault();
+              choose(idx);
+            });
+
+            listEl.appendChild(li);
+          });
+
+          isOpen = true;
+          activeIdx = -1;
+          listEl.hidden = false;
+          inputEl.setAttribute('aria-expanded', 'true');
+        }
+
+        function choose(idx) {
+          const picked = items[idx];
+          if (!picked) return;
+          close();
+          onSelect(picked);
+        }
+
+        async function refresh(query) {
+          const suggestions = await Routing.searchWashingtonSuggestions(query);
+          render(suggestions);
+        }
+
+        inputEl.addEventListener('focus', () => {
+          updatePresetsVisibility();
+          const q = inputEl.value.trim();
+          const queryForMenu = q.startsWith('Your Location') ? '' : q;
+          refresh(queryForMenu);
+        });
+
+        inputEl.addEventListener('blur', () => {
+          window.setTimeout(updatePresetsVisibility, 160);
+        });
+
+        inputEl.addEventListener('input', () => {
+          syncClearButtons();
+          updatePresetsVisibility();
+          if (inputEl === els.originInput) resolvedOrigin = null;
+          if (inputEl === els.destInput) resolvedDest = null;
+
+          const q = inputEl.value.trim();
+          window.clearTimeout(debounceTimer);
+          debounceTimer = window.setTimeout(() => {
+            refresh(q);
+          }, 220);
+        });
+
+        inputEl.addEventListener('keydown', (e) => {
+          if (!isOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+            refresh(inputEl.value.trim());
+            return;
+          }
+          if (!isOpen) return;
+
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            setActive(activeIdx + 1);
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            setActive(activeIdx <= 0 ? items.length - 1 : activeIdx - 1);
+          } else if (e.key === 'Enter' && activeIdx >= 0) {
+            e.preventDefault();
+            choose(activeIdx);
+          } else if (e.key === 'Escape' || e.key === 'Tab') {
+            close();
+          }
+        });
+
+        document.addEventListener('click', (e) => {
+          if (!isOpen) return;
+          if (!inputEl.contains(e.target) && !listEl.contains(e.target)) {
+            close();
+          }
+        });
+      }
+
+      createAutocomplete({
+        inputEl: els.originInput,
+        listEl: els.originList,
+        includeGeoOption: true,
+        onSelect: async (picked) => {
+          if (picked.isGeo) {
+            await useCurrentLocationAsOrigin({ silent: false, focusDest: true });
+            return;
+          }
+          els.originInput.value = picked.name;
+          resolvedOrigin = picked;
+          syncClearButtons();
+          setGeoStatus('', false);
+          if (els.destInput && els.destInput.value.trim()) {
+            setActiveTab('directions');
+            updateRoute();
+          } else if (els.destInput) {
+            els.destInput.focus();
+          }
+        }
+      });
+
+      createAutocomplete({
+        inputEl: els.destInput,
+        listEl: els.destList,
+        includeGeoOption: false,
+        onSelect: (picked) => {
+          els.destInput.value = picked.name;
+          resolvedDest = picked;
+          syncClearButtons();
+          if (els.originInput && els.originInput.value.trim()) {
+            setActiveTab('directions');
+            updateRoute();
+          }
+        }
+      });
+
+      if (els.clearOriginBtn) {
+        els.clearOriginBtn.addEventListener('click', () => {
+          els.originInput.value = '';
+          resolvedOrigin = null;
+          syncClearButtons();
+          updatePresetsVisibility();
+          els.originInput.focus();
+        });
+      }
+
+      if (els.clearDestBtn) {
+        els.clearDestBtn.addEventListener('click', () => {
+          els.destInput.value = '';
+          resolvedDest = null;
+          syncClearButtons();
+          updatePresetsVisibility();
+          els.destInput.focus();
+        });
+      }
+
+      if (els.useMyLocationBtn) {
+        els.useMyLocationBtn.addEventListener('click', () => {
+          useCurrentLocationAsOrigin({ silent: false, focusDest: true });
+        });
+      }
+
+      // =========================================================================
+      // Step-to-Map Sync (Bidirectional Highlight + Pan/Zoom + Popups)
+      // =========================================================================
+      function findNearestStepIndex(lngLatArr) {
+        if (!latestRoute || !Array.isArray(latestRoute.steps) || !latestRoute.steps.length) return -1;
+        let bestIdx = 0;
+        let bestKm = Infinity;
+        latestRoute.steps.forEach((step, idx) => {
+          const pts = [];
+          if (Array.isArray(step.coords)) pts.push(step.coords);
+          if (Array.isArray(step.endCoords)) pts.push(step.endCoords);
+          if (Array.isArray(step.segmentCoords)) {
+            step.segmentCoords.forEach((c) => pts.push(c));
+          }
+          pts.forEach((pt) => {
+            const d = Routing.haversineKm(lngLatArr, pt);
+            if (d < bestKm) {
+              bestKm = d;
+              bestIdx = idx;
+            }
+          });
+        });
+        return bestIdx;
+      }
+
+      function highlightStepOnMap(step, idx, { panMap = true, openPopup = true } = {}) {
+        if (!map || !mapLoaded || !step) return;
+
+        const segSrc = map.getSource('active-step-segment');
+        if (segSrc) {
+          const segCoords = Array.isArray(step.segmentCoords) && step.segmentCoords.length >= 2
+            ? step.segmentCoords
+            : (Array.isArray(step.coords) && Array.isArray(step.endCoords) ? [step.coords, step.endCoords] : []);
+          segSrc.setData(
+            segCoords.length >= 2
+              ? {
+                  type: 'Feature',
+                  properties: { stepIndex: idx },
+                  geometry: { type: 'LineString', coordinates: segCoords }
+                }
+              : { type: 'FeatureCollection', features: [] }
+          );
+        }
+
+        if (activeStepMarker) {
+          activeStepMarker.remove();
+          activeStepMarker = null;
+        }
+        if (Array.isArray(step.coords)) {
+          const stepEl = document.createElement('button');
+          stepEl.type = 'button';
+          stepEl.className = 'taw-marker--step';
+          stepEl.textContent = String(idx + 1);
+          stepEl.setAttribute('aria-label', `Step ${idx + 1}: ${step.instruction}`);
+          stepEl.addEventListener('click', (e) => {
+            e.stopPropagation();
+            selectStep(idx, { panMap: false, openPopup: false, scrollIntoPanel: true });
+          });
+          activeStepMarker = new window.maplibregl.Marker({ element: stepEl })
+            .setLngLat(step.coords)
+            .addTo(map);
+        }
+
+        if (panMap) {
+          const isDesktop = window.innerWidth > 900;
+          const sidebarOpen = els.app && els.app.dataset.sidebarOpen !== 'false';
+          const pad = isDesktop
+            ? { top: 100, right: 80, bottom: 80, left: sidebarOpen ? 448 : 80 }
+            : { top: 100, right: 44, bottom: 110, left: 44 };
+          const seg = Array.isArray(step.segmentCoords) ? step.segmentCoords : [];
+          if (seg.length >= 2 && Routing.haversineKm(seg[0], seg[seg.length - 1]) > 0.25) {
+            const bounds = seg.reduce(
+              (b, c) => b.extend(c),
+              new window.maplibregl.LngLatBounds(seg[0], seg[0])
+            );
+            map.fitBounds(bounds, { padding: pad, maxZoom: 16, duration: 550 });
+          } else if (Array.isArray(step.coords)) {
+            map.flyTo({ center: step.coords, zoom: 16.2, padding: pad, duration: 550 });
+          }
+        }
+
+        if (openPopup) {
+          let targetMarker = null;
+          if (step.elevatorId && elevatorMarkersById.has(step.elevatorId)) {
+            targetMarker = elevatorMarkersById.get(step.elevatorId);
+          } else if (step.curbRampId && rampMarkersById.has(step.curbRampId)) {
+            targetMarker = rampMarkersById.get(step.curbRampId);
+          } else if (Array.isArray(step.coords)) {
+            elevatorMarkersById.forEach((m) => {
+              if (targetMarker) return;
+              const ll = m.getLngLat();
+              if (Routing.haversineKm(step.coords, [ll.lng, ll.lat]) < 0.08) {
+                targetMarker = m;
+              }
+            });
+          }
+
+          if (targetMarker && typeof targetMarker.getPopup === 'function') {
+            const pop = targetMarker.getPopup();
+            if (pop && !pop.isOpen()) {
+              targetMarker.togglePopup();
+            }
+          }
+        }
+      }
+
+      function selectStep(idx, { panMap = true, openPopup = true, scrollIntoPanel = false } = {}) {
+        if (!latestRoute || !Array.isArray(latestRoute.steps) || idx < 0 || idx >= latestRoute.steps.length) return;
+        selectedStepIndex = idx;
+        const step = latestRoute.steps[idx];
+
+        if (scrollIntoPanel) {
+          setActiveTab('directions');
+        }
+
+        if (els.routeSteps) {
+          const items = Array.from(els.routeSteps.children);
+          items.forEach((li, i) => {
+            const active = i === idx;
+            li.classList.toggle('is-selected', active);
+            const btn = li.querySelector('.transit-step-btn');
+            if (btn) {
+              if (active) btn.setAttribute('aria-current', 'step');
+              else btn.removeAttribute('aria-current');
+            }
+            if (active && scrollIntoPanel) {
+              li.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+          });
+        }
+
+        highlightStepOnMap(step, idx, { panMap, openPopup });
+      }
+
+      // =========================================================================
+      // Live Turn-by-Turn Navigation Mode (HUD + GPS watchPosition + Voice)
+      // =========================================================================
+      function speakStep(step, idx) {
+        if (!voiceEnabled || !step || typeof window.speechSynthesis === 'undefined') return;
+        try {
+          window.speechSynthesis.cancel();
+          const total = latestRoute && latestRoute.steps ? latestRoute.steps.length : 1;
+          const curbText = step.curbCut ? 'Curb cuts verified.' : '';
+          const slopeText = step.slopePct > 0 ? `Maximum slope ${step.slopePct} percent.` : 'Level boarding.';
+          const msg = `Step ${idx + 1} of ${total}. ${step.mode}. ${step.instruction} Distance ${step.distanceText}. ${slopeText} ${curbText}`;
+          const utter = new SpeechSynthesisUtterance(msg);
+          utter.rate = 1.0;
+          utter.pitch = 1.0;
+          window.speechSynthesis.speak(utter);
+        } catch (_) {}
+      }
+
+      function syncVoiceButton() {
+        if (!els.navVoiceBtn) return;
+        els.navVoiceBtn.setAttribute('aria-pressed', String(voiceEnabled));
+        els.navVoiceBtn.setAttribute('aria-label', voiceEnabled ? 'Mute voice guidance' : 'Unmute voice guidance');
+        if (els.navVoiceIcon) els.navVoiceIcon.innerHTML = voiceEnabled ? '&#128266;' : '&#128263;';
+        if (els.navVoiceLabel) els.navVoiceLabel.textContent = voiceEnabled ? 'Voice On' : 'Muted';
+      }
+
+      function computeRemainingMetrics(stepIdx) {
+        if (!latestRoute || !Array.isArray(latestRoute.steps)) {
+          return { remainingMin: 0, remainingDistText: '0 m' };
+        }
+        const steps = latestRoute.steps;
+        let remM = 0;
+        let remSec = 0;
+
+        for (let i = stepIdx; i < steps.length; i++) {
+          const st = steps[i];
+          let stepM = Number(st.distanceM) || 150;
+          let stepSec = Number(st.durationSec) || 120;
+
+          if (i === stepIdx && userLocation && Array.isArray(st.endCoords)) {
+            const liveM = Routing.haversineKm(userLocation.coords, st.endCoords) * 1000;
+            if (Number.isFinite(liveM) && liveM < stepM * 2.5) {
+              const ratio = Math.min(1, liveM / Math.max(1, stepM));
+              stepM = liveM;
+              stepSec = Math.max(15, stepSec * ratio);
+            }
+          }
+          remM += stepM;
+          remSec += stepSec;
+        }
+
+        return {
+          remainingMin: Math.max(1, Math.round(remSec / 60)),
+          remainingDistText: Routing.formatDistance(remM)
+        };
+      }
+
+      function renderNavigationHUD({ speak = false, panToStep = false } = {}) {
+        if (!isNavigating || !latestRoute || !Array.isArray(latestRoute.steps) || !latestRoute.steps.length) return;
+        const steps = latestRoute.steps;
+        navStepIndex = Math.max(0, Math.min(steps.length - 1, navStepIndex));
+        const step = steps[navStepIndex];
+
+        if (els.navStepBadge) {
+          els.navStepBadge.textContent = `Step ${navStepIndex + 1} of ${steps.length} \u00b7 ${step.mode}`;
+        }
+        if (els.navInstruction) {
+          els.navInstruction.textContent = step.instruction;
+        }
+        if (els.navMetaRow) {
+          els.navMetaRow.innerHTML = '';
+          const chips = [
+            step.distanceText,
+            `Slope: ${step.slopePct}%`,
+            step.curbCut ? 'Curb cuts verified' : 'Check crossing'
+          ];
+          if (step.mode === 'ELEVATOR') chips.push('Elevator operational');
+          chips.forEach((txt) => {
+            const span = document.createElement('span');
+            span.className = 'transit-nav-chip';
+            span.textContent = txt;
+            els.navMetaRow.appendChild(span);
+          });
+        }
+
+        const { remainingMin, remainingDistText } = computeRemainingMetrics(navStepIndex);
+        if (els.navEtaPrimary) {
+          els.navEtaPrimary.textContent = `Remaining: ~${remainingMin} min (${remainingDistText})`;
+        }
+
+        if (els.navPrevBtn) els.navPrevBtn.disabled = navStepIndex <= 0;
+        if (els.navNextBtn) {
+          els.navNextBtn.textContent = navStepIndex >= steps.length - 1 ? 'Finish' : 'Next Step';
+        }
+
+        selectStep(navStepIndex, { panMap: panToStep, openPopup: false, scrollIntoPanel: false });
+
+        if (speak) {
+          speakStep(step, navStepIndex);
+        }
+      }
+
+      function handleLiveGpsUpdate(pos) {
+        const coords = [pos.coords.longitude, pos.coords.latitude];
+        const accuracy = pos.coords.accuracy || 25;
+        updateUserBlueDot(coords, accuracy);
+
+        if (els.navGpsStatus) {
+          els.navGpsStatus.textContent = `Live GPS active (\u00b1${Math.round(accuracy)} m)`;
+        }
+
+        if (followUser && map && mapLoaded) {
+          map.easeTo({ center: coords, zoom: Math.max(map.getZoom(), 16), duration: 450 });
+        }
+
+        if (!isNavigating || !latestRoute || !Array.isArray(latestRoute.steps)) return;
+        const steps = latestRoute.steps;
+        const currentStep = steps[navStepIndex];
+
+        if (currentStep && navStepIndex < steps.length - 1) {
+          const target = Array.isArray(currentStep.endCoords)
+            ? currentStep.endCoords
+            : (steps[navStepIndex + 1] && steps[navStepIndex + 1].coords);
+          if (target && Routing.haversineKm(coords, target) <= 0.035) {
+            navStepIndex += 1;
+            announce(`Approaching next step: ${steps[navStepIndex].instruction}`);
+            renderNavigationHUD({ speak: true, panToStep: false });
+            return;
+          }
+        }
+
+        const { remainingMin, remainingDistText } = computeRemainingMetrics(navStepIndex);
+        if (els.navEtaPrimary) {
+          els.navEtaPrimary.textContent = `Remaining: ~${remainingMin} min (${remainingDistText})`;
+        }
+      }
+
+      function startNavigation() {
+        if (!latestRoute || !Array.isArray(latestRoute.steps) || !latestRoute.steps.length) return;
+        isNavigating = true;
+        navStepIndex = selectedStepIndex >= 0 ? selectedStepIndex : 0;
+        followUser = true;
+
+        if (els.navHud) els.navHud.hidden = false;
+        if (els.navRecenterBtn) els.navRecenterBtn.hidden = true;
+        if (els.startNavBtn) els.startNavBtn.classList.add('is-active');
+        if (els.startNavLabel) els.startNavLabel.textContent = 'Exit Navigation';
+
+        // On mobile, switch to Map focus so the HUD + live map are front and center
+        if (window.innerWidth <= 900) {
+          setMobileMode('map');
+        }
+
+        syncVoiceButton();
+        renderNavigationHUD({ speak: true, panToStep: true });
+
+        if (navigator.geolocation) {
+          if (els.navGpsStatus) els.navGpsStatus.textContent = 'Acquiring live GPS tracking\u2026';
+          if (geoWatchId !== null) navigator.geolocation.clearWatch(geoWatchId);
+          geoWatchId = navigator.geolocation.watchPosition(
+            handleLiveGpsUpdate,
+            () => {
+              if (els.navGpsStatus) {
+                els.navGpsStatus.textContent = 'GPS unavailable \u2014 use Previous / Next Step to preview route';
+              }
+            },
+            { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 }
+          );
+        } else if (els.navGpsStatus) {
+          els.navGpsStatus.textContent = 'GPS not supported \u2014 use Previous / Next Step';
+        }
+
+        announce(`Started turn-by-turn navigation. Step ${navStepIndex + 1}: ${latestRoute.steps[navStepIndex].instruction}`);
+      }
+
+      function stopNavigation() {
+        isNavigating = false;
+        if (geoWatchId !== null && navigator.geolocation) {
+          navigator.geolocation.clearWatch(geoWatchId);
+          geoWatchId = null;
+        }
+        if (typeof window.speechSynthesis !== 'undefined') {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        }
+        if (els.navHud) els.navHud.hidden = true;
+        if (els.navRecenterBtn) els.navRecenterBtn.hidden = true;
+        if (els.startNavBtn) els.startNavBtn.classList.remove('is-active');
+        if (els.startNavLabel) els.startNavLabel.textContent = 'Start Navigation';
+        announce('Exited live turn-by-turn navigation.');
+      }
+
+      if (els.startNavBtn) {
+        els.startNavBtn.addEventListener('click', () => {
+          if (isNavigating) stopNavigation();
+          else startNavigation();
+        });
+      }
+
+      if (els.navExitBtn) {
+        els.navExitBtn.addEventListener('click', stopNavigation);
+      }
+
+      if (els.navVoiceBtn) {
+        els.navVoiceBtn.addEventListener('click', () => {
+          voiceEnabled = !voiceEnabled;
+          syncVoiceButton();
+          if (!voiceEnabled && typeof window.speechSynthesis !== 'undefined') {
+            try { window.speechSynthesis.cancel(); } catch (_) {}
+          } else if (voiceEnabled && isNavigating && latestRoute && latestRoute.steps[navStepIndex]) {
+            speakStep(latestRoute.steps[navStepIndex], navStepIndex);
+          }
+        });
+      }
+
+      if (els.navPrevBtn) {
+        els.navPrevBtn.addEventListener('click', () => {
+          if (navStepIndex > 0) {
+            navStepIndex -= 1;
+            renderNavigationHUD({ speak: true, panToStep: true });
+          }
+        });
+      }
+
+      if (els.navNextBtn) {
+        els.navNextBtn.addEventListener('click', () => {
+          if (!latestRoute || !latestRoute.steps) return;
+          if (navStepIndex >= latestRoute.steps.length - 1) {
+            announce('You have arrived at your destination.');
+            stopNavigation();
+            return;
+          }
+          navStepIndex += 1;
+          renderNavigationHUD({ speak: true, panToStep: true });
+        });
+      }
+
+      if (els.navRecenterBtn) {
+        els.navRecenterBtn.addEventListener('click', () => {
+          followUser = true;
+          els.navRecenterBtn.hidden = true;
+          if (map && mapLoaded) {
+            if (userLocation && userLocation.coords) {
+              map.flyTo({ center: userLocation.coords, zoom: 16.2, duration: 450 });
+            } else if (latestRoute && latestRoute.steps && latestRoute.steps[navStepIndex] && latestRoute.steps[navStepIndex].coords) {
+              map.flyTo({ center: latestRoute.steps[navStepIndex].coords, zoom: 16.2, duration: 450 });
+            }
+          }
+        });
+      }
+
+      // =========================================================================
+      // Route & Alerts Rendering
+      // =========================================================================
       function renderRoute(route) {
         latestRoute = route;
+        selectedStepIndex = -1;
+
         if (els.routeHeading) {
           els.routeHeading.textContent = `${route.durationMin} min${Number.isFinite(route.distanceKm) ? ` \u00b7 ${route.distanceKm} km` : ''}`;
         }
@@ -512,9 +1461,14 @@
 
         if (els.routeSteps) {
           els.routeSteps.innerHTML = '';
-          route.steps.forEach((step) => {
+          route.steps.forEach((step, idx) => {
             const li = document.createElement('li');
             li.className = 'transit-step-item';
+            li.dataset.stepIndex = String(idx);
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'transit-step-btn';
 
             const modeKey = (step.mode || 'ROLL').toUpperCase();
             const badge = document.createElement('span');
@@ -529,7 +1483,7 @@
             const h3 = document.createElement('h3');
             h3.textContent = step.instruction;
 
-            const metaParts = [];
+            const metaParts = [`Step ${idx + 1}`];
             if (step.distanceText) metaParts.push(step.distanceText);
             if (Number.isFinite(step.slopePct)) metaParts.push(`${step.slopePct}% slope`);
             if (step.curbCut) metaParts.push('Curb cuts OK');
@@ -541,13 +1495,29 @@
             content.appendChild(h3);
             content.appendChild(meta);
 
-            li.appendChild(badge);
-            li.appendChild(content);
+            btn.appendChild(badge);
+            btn.appendChild(content);
+
+            btn.addEventListener('click', () => {
+              if (isNavigating) {
+                navStepIndex = idx;
+                renderNavigationHUD({ speak: true, panToStep: true });
+              } else {
+                selectStep(idx, { panMap: true, openPopup: true, scrollIntoPanel: false });
+              }
+            });
+
+            li.appendChild(btn);
             els.routeSteps.appendChild(li);
           });
         }
 
         renderMapData();
+
+        if (isNavigating) {
+          navStepIndex = 0;
+          renderNavigationHUD({ speak: false, panToStep: true });
+        }
       }
 
       function renderAlerts(alerts) {
@@ -589,6 +1559,9 @@
         renderMapData();
       }
 
+      // =========================================================================
+      // MapLibre GL JS Map Initialization & Data Rendering
+      // =========================================================================
       function fitRouteBounds() {
         if (!map || !mapLoaded || !latestRoute || !Array.isArray(latestRoute.coordinates) || latestRoute.coordinates.length < 2) {
           return;
@@ -600,7 +1573,7 @@
         const isDesktop = window.innerWidth > 900;
         const sidebarOpen = els.app && els.app.dataset.sidebarOpen !== 'false';
         const padding = isDesktop
-          ? { top: 72, right: 72, bottom: 72, left: sidebarOpen ? 448 : 72 }
+          ? { top: 72, right: 80, bottom: 80, left: sidebarOpen ? 448 : 72 }
           : { top: 72, right: 44, bottom: 110, left: 44 };
         map.fitBounds(bounds, { padding, maxZoom: 14.8, duration: 450 });
       }
@@ -641,12 +1614,45 @@
             }
           });
 
-          map.addControl(new window.maplibregl.NavigationControl({ showCompass: false }), 'top-right');
-          map.addControl(new window.maplibregl.AttributionControl({ compact: true }), 'bottom-right');
+          map.addControl(new window.maplibregl.AttributionControl({ compact: true }), 'bottom-left');
+
+          map.on('dragstart', () => {
+            if (isNavigating) {
+              followUser = false;
+              if (els.navRecenterBtn) els.navRecenterBtn.hidden = false;
+            }
+          });
 
           map.on('load', () => {
             mapLoaded = true;
             if (els.mapFallback) els.mapFallback.style.display = 'none';
+
+            // User GPS accuracy ring
+            map.addSource('user-accuracy-circle', {
+              type: 'geojson',
+              data: { type: 'FeatureCollection', features: [] }
+            });
+            map.addLayer({
+              id: 'user-accuracy-fill',
+              type: 'fill',
+              source: 'user-accuracy-circle',
+              paint: {
+                'fill-color': '#1a73e8',
+                'fill-opacity': 0.16
+              }
+            });
+            map.addLayer({
+              id: 'user-accuracy-outline',
+              type: 'line',
+              source: 'user-accuracy-circle',
+              paint: {
+                'line-color': '#1a73e8',
+                'line-width': 1.5,
+                'line-opacity': 0.4
+              }
+            });
+
+            // Main step-free route line
             map.addSource('step-free-route', {
               type: 'geojson',
               data: { type: 'FeatureCollection', features: [] }
@@ -655,6 +1661,7 @@
               id: 'step-free-route-casing',
               type: 'line',
               source: 'step-free-route',
+              layout: { 'line-cap': 'round', 'line-join': 'round' },
               paint: {
                 'line-color': '#ffffff',
                 'line-width': 9,
@@ -665,11 +1672,58 @@
               id: 'step-free-route-line',
               type: 'line',
               source: 'step-free-route',
+              layout: { 'line-cap': 'round', 'line-join': 'round' },
               paint: {
                 'line-color': '#005fcc',
                 'line-width': 5
               }
             });
+
+            // Highlighted active step segment
+            map.addSource('active-step-segment', {
+              type: 'geojson',
+              data: { type: 'FeatureCollection', features: [] }
+            });
+            map.addLayer({
+              id: 'active-step-segment-casing',
+              type: 'line',
+              source: 'active-step-segment',
+              layout: { 'line-cap': 'round', 'line-join': 'round' },
+              paint: {
+                'line-color': '#ffffff',
+                'line-width': 12,
+                'line-opacity': 0.95
+              }
+            });
+            map.addLayer({
+              id: 'active-step-segment-line',
+              type: 'line',
+              source: 'active-step-segment',
+              layout: { 'line-cap': 'round', 'line-join': 'round' },
+              paint: {
+                'line-color': '#f59e0b',
+                'line-width': 7
+              }
+            });
+
+            // Click on route line -> highlight & scroll to nearest step
+            map.on('mouseenter', 'step-free-route-line', () => {
+              map.getCanvas().style.cursor = 'pointer';
+            });
+            map.on('mouseleave', 'step-free-route-line', () => {
+              map.getCanvas().style.cursor = '';
+            });
+            map.on('click', 'step-free-route-line', (e) => {
+              if (!e || !e.lngLat) return;
+              const idx = findNearestStepIndex([e.lngLat.lng, e.lngLat.lat]);
+              if (idx >= 0) {
+                selectStep(idx, { panMap: false, openPopup: false, scrollIntoPanel: true });
+              }
+            });
+
+            if (userLocation) {
+              updateUserBlueDot(userLocation.coords, userLocation.accuracy);
+            }
             renderMapData();
           });
         } catch (_) {
@@ -684,6 +1738,15 @@
 
         activeMarkers.forEach((m) => m.remove());
         activeMarkers = [];
+        elevatorMarkersById.clear();
+        rampMarkersById.clear();
+
+        if (activeStepMarker) {
+          activeStepMarker.remove();
+          activeStepMarker = null;
+        }
+        const segSrc = map.getSource('active-step-segment');
+        if (segSrc) segSrc.setData({ type: 'FeatureCollection', features: [] });
 
         if (latestRoute && Array.isArray(latestRoute.coordinates) && latestRoute.coordinates.length >= 2) {
           const source = map.getSource('step-free-route');
@@ -704,6 +1767,11 @@
             aEl.className = 'taw-marker taw-marker--endpoint';
             aEl.textContent = 'A';
             aEl.setAttribute('aria-label', `Origin: ${latestRoute.origin.name}`);
+            aEl.addEventListener('click', () => {
+              if (latestRoute.steps && latestRoute.steps.length) {
+                selectStep(0, { panMap: false, openPopup: false, scrollIntoPanel: true });
+              }
+            });
             const aPopup = new window.maplibregl.Popup({ offset: 18 }).setHTML(
               `<strong>Origin</strong><br><span>${latestRoute.origin.name}</span>`
             );
@@ -718,6 +1786,11 @@
             bEl.className = 'taw-marker taw-marker--endpoint taw-marker--dest';
             bEl.textContent = 'B';
             bEl.setAttribute('aria-label', `Destination: ${latestRoute.destination.name}`);
+            bEl.addEventListener('click', () => {
+              if (latestRoute.steps && latestRoute.steps.length) {
+                selectStep(latestRoute.steps.length - 1, { panMap: false, openPopup: false, scrollIntoPanel: true });
+              }
+            });
             const bPopup = new window.maplibregl.Popup({ offset: 18 }).setHTML(
               `<strong>Destination</strong><br><span>${latestRoute.destination.name}</span>`
             );
@@ -726,7 +1799,9 @@
             );
           }
 
-          fitRouteBounds();
+          if (!isNavigating) {
+            fitRouteBounds();
+          }
         }
 
         // Station elevator markers
@@ -738,6 +1813,15 @@
           el.textContent = isOut ? '!' : '\u2713';
           el.setAttribute('aria-label', `${elev.name}: ${isOut ? 'Out of service' : 'Operational'}`);
 
+          el.addEventListener('click', () => {
+            if (!latestRoute || !Array.isArray(latestRoute.steps)) return;
+            const exactIdx = latestRoute.steps.findIndex((s) => s.elevatorId === elev.id);
+            const idx = exactIdx >= 0 ? exactIdx : findNearestStepIndex(elev.coords);
+            if (idx >= 0) {
+              selectStep(idx, { panMap: false, openPopup: false, scrollIntoPanel: true });
+            }
+          });
+
           const popup = new window.maplibregl.Popup({ offset: 18 }).setHTML(
             `<strong>${elev.name}</strong><br><span>${elev.detail}</span><br><small>${elev.updatedAt}</small>`
           );
@@ -746,6 +1830,7 @@
             .setPopup(popup)
             .addTo(map);
           activeMarkers.push(marker);
+          elevatorMarkersById.set(elev.id, marker);
         });
 
         // Curb Ramp markers
@@ -756,6 +1841,14 @@
             el.type = 'button';
             el.className = 'taw-marker taw-marker--ramp';
             el.setAttribute('aria-label', `Curb Ramp at ${props.location}`);
+            el.addEventListener('click', () => {
+              if (!latestRoute || !Array.isArray(latestRoute.steps)) return;
+              const exactIdx = latestRoute.steps.findIndex((s) => s.curbRampId === props.id);
+              const idx = exactIdx >= 0 ? exactIdx : findNearestStepIndex(feat.geometry.coordinates);
+              if (idx >= 0) {
+                selectStep(idx, { panMap: false, openPopup: false, scrollIntoPanel: true });
+              }
+            });
             const popup = new window.maplibregl.Popup({ offset: 12 }).setHTML(
               `<strong>Curb Ramp</strong><br><span>${props.location}</span><br><small>Slope: ${props.runningSlopePct}% &middot; ADA Compliant</small>`
             );
@@ -764,6 +1857,7 @@
               .setPopup(popup)
               .addTo(map);
             activeMarkers.push(marker);
+            if (props.id) rampMarkersById.set(props.id, marker);
           });
         }
 
@@ -787,9 +1881,39 @@
           });
       }
 
+      // Custom bottom-right map controls
+      if (els.mapZoomInBtn) {
+        els.mapZoomInBtn.addEventListener('click', () => {
+          if (map && mapLoaded) map.zoomIn({ duration: 250 });
+        });
+      }
+      if (els.mapZoomOutBtn) {
+        els.mapZoomOutBtn.addEventListener('click', () => {
+          if (map && mapLoaded) map.zoomOut({ duration: 250 });
+        });
+      }
+      if (els.mapLocateBtn) {
+        els.mapLocateBtn.addEventListener('click', locateUserOnMap);
+      }
+      if (els.mapFitRouteBtn) {
+        els.mapFitRouteBtn.addEventListener('click', () => {
+          if (isNavigating) {
+            followUser = false;
+            if (els.navRecenterBtn) els.navRecenterBtn.hidden = false;
+          }
+          fitRouteBounds();
+        });
+      }
+
+      // =========================================================================
+      // Route Planning & Data Feeds
+      // =========================================================================
       async function updateRoute() {
-        const origin = (els.originInput ? els.originInput.value : '').trim() || 'Capitol Hill Station';
-        const dest = (els.destInput ? els.destInput.value : '').trim() || 'Downtown Seattle / Pioneer Square';
+        const originText = (els.originInput ? els.originInput.value : '').trim() || 'Capitol Hill Station';
+        const destText = (els.destInput ? els.destInput.value : '').trim() || 'Downtown Seattle / Pioneer Square';
+
+        const originPayload = resolvedOrigin && resolvedOrigin.name === originText ? resolvedOrigin : originText;
+        const destPayload = resolvedDest && resolvedDest.name === destText ? resolvedDest : destText;
 
         if (els.formError) {
           els.formError.hidden = true;
@@ -801,11 +1925,11 @@
         }
         if (els.routeBanner) {
           els.routeBanner.hidden = false;
-          els.routeBanner.textContent = `Finding step-free route from ${origin} to ${dest}\u2026`;
+          els.routeBanner.textContent = `Finding step-free route from ${originText} to ${destText}\u2026`;
         }
 
         try {
-          const route = await Routing.planTripWithOTP2(origin, dest, profile);
+          const route = await Routing.planTripWithOTP2(originPayload, destPayload, profile);
           if (route && route.error) {
             if (els.formError) {
               els.formError.textContent = route.error;
@@ -836,14 +1960,13 @@
         renderAlerts(alertsRes.alerts);
       }
 
-      function attachAutocomplete(inputEl) {
-        if (!inputEl || !els.waDatalist) return;
-        inputEl.addEventListener('input', () => {
-          updatePresetsVisibility();
-          const q = inputEl.value.trim();
+      // Barrier dialog datalist autocomplete
+      if (els.barrierLocation && els.waDatalist) {
+        els.barrierLocation.addEventListener('input', () => {
+          const q = els.barrierLocation.value.trim();
           if (q.length < 3) return;
-          window.clearTimeout(suggestTimer);
-          suggestTimer = window.setTimeout(async () => {
+          window.clearTimeout(barrierSuggestTimer);
+          barrierSuggestTimer = window.setTimeout(async () => {
             const suggestions = await Routing.searchWashingtonSuggestions(q);
             if (!suggestions.length) return;
             const existing = new Set(Array.from(els.waDatalist.options).map((o) => o.value.toLowerCase()));
@@ -857,19 +1980,6 @@
           }, 350);
         });
       }
-
-      attachAutocomplete(els.originInput);
-      attachAutocomplete(els.destInput);
-      attachAutocomplete(els.barrierLocation);
-
-      // Show/hide quick WA example chips on focus/empty
-      [els.originInput, els.destInput].forEach((inputEl) => {
-        if (!inputEl) return;
-        inputEl.addEventListener('focus', updatePresetsVisibility);
-        inputEl.addEventListener('blur', () => {
-          window.setTimeout(updatePresetsVisibility, 160);
-        });
-      });
 
       // Profile editor toggle & bindings
       if (els.toggleProfileBtn) {
@@ -940,13 +2050,17 @@
         els.tabAlerts.addEventListener('click', () => setActiveTab('alerts'));
       }
 
-      // Swap origin and destination
+      // Swap origin and destination (including resolved coords)
       if (els.swapBtn) {
         els.swapBtn.addEventListener('click', () => {
           if (!els.originInput || !els.destInput) return;
-          const prev = els.originInput.value;
+          const prevText = els.originInput.value;
+          const prevResolved = resolvedOrigin;
           els.originInput.value = els.destInput.value;
-          els.destInput.value = prev;
+          resolvedOrigin = resolvedDest;
+          els.destInput.value = prevText;
+          resolvedDest = prevResolved;
+          syncClearButtons();
           setActiveTab('directions');
           updateRoute();
           announce(`Swapped origin and destination: ${els.originInput.value} to ${els.destInput.value}.`);
@@ -968,8 +2082,12 @@
       els.presetButtons.forEach((btn) => {
         btn.addEventListener('mousedown', (e) => e.preventDefault());
         btn.addEventListener('click', () => {
+          resolvedOrigin = null;
+          resolvedDest = null;
           if (els.originInput) els.originInput.value = btn.dataset.origin;
           if (els.destInput) els.destInput.value = btn.dataset.dest;
+          syncClearButtons();
+          setGeoStatus('', false);
           setActiveTab('directions');
           updateRoute();
           if (els.presetsWrap) els.presetsWrap.hidden = true;
@@ -1035,11 +2153,34 @@
         });
       }
 
-      // Initialize
-      syncProfileUI();
-      updatePresetsVisibility();
-      initMap();
-      refreshFeeds().then(updateRoute);
+      // Initialize: check if geolocation permission is already granted
+      async function bootstrap() {
+        syncProfileUI();
+        syncClearButtons();
+        updatePresetsVisibility();
+        initMap();
+        await refreshFeeds();
+
+        let usedAutoGeo = false;
+        if (navigator.permissions && typeof navigator.permissions.query === 'function') {
+          try {
+            const perm = await navigator.permissions.query({ name: 'geolocation' });
+            if (perm && perm.state === 'granted') {
+              const rev = await useCurrentLocationAsOrigin({ silent: true, focusDest: false, centerMap: true });
+              if (rev) {
+                usedAutoGeo = true;
+                if (els.destInput) els.destInput.focus();
+              }
+            }
+          } catch (_) {}
+        }
+
+        if (!usedAutoGeo) {
+          await updateRoute();
+        }
+      }
+
+      bootstrap();
     })();
   </script>
 </body>
