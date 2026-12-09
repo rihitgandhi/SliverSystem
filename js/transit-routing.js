@@ -550,10 +550,98 @@
     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
 
+  function haversineMeters(coordA, coordB) {
+    if (!Array.isArray(coordA) || !Array.isArray(coordB)) return Infinity;
+    return haversineKm(coordA, coordB) * 1000;
+  }
+
+  function calculateBearing(coordA, coordB) {
+    if (!Array.isArray(coordA) || !Array.isArray(coordB)) return 0;
+    const toRad = (deg) => (deg * Math.PI) / 180;
+    const toDeg = (rad) => (rad * 180) / Math.PI;
+    const lat1 = toRad(coordA[1]);
+    const lat2 = toRad(coordB[1]);
+    const dLon = toRad(coordB[0] - coordA[0]);
+    const y = Math.sin(dLon) * Math.cos(lat2);
+    const x =
+      Math.cos(lat1) * Math.sin(lat2) -
+      Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
+    return (toDeg(Math.atan2(y, x)) + 360) % 360;
+  }
+
+  function distanceToPolylineMeters(point, polyline) {
+    if (!Array.isArray(point) || !Array.isArray(polyline) || polyline.length === 0) {
+      return { distanceM: Infinity, nearestPoint: null, segmentIndex: 0, bearingDeg: 0 };
+    }
+    if (polyline.length === 1) {
+      return {
+        distanceM: haversineMeters(point, polyline[0]),
+        nearestPoint: polyline[0],
+        segmentIndex: 0,
+        bearingDeg: 0
+      };
+    }
+
+    const latRad = (point[1] * Math.PI) / 180;
+    const mPerDegLat = 111320;
+    const mPerDegLng = 111320 * Math.cos(latRad);
+    const toXY = (c) => [(c[0] - point[0]) * mPerDegLng, (c[1] - point[1]) * mPerDegLat];
+
+    let bestDist = Infinity;
+    let bestPt = polyline[0];
+    let bestIdx = 0;
+
+    for (let i = 0; i < polyline.length - 1; i++) {
+      const a = polyline[i];
+      const b = polyline[i + 1];
+      const [ax, ay] = toXY(a);
+      const [bx, by] = toXY(b);
+      const dx = bx - ax;
+      const dy = by - ay;
+      const lenSq = dx * dx + dy * dy;
+      let t = lenSq > 0 ? (-(ax * dx + ay * dy) / lenSq) : 0;
+      t = Math.max(0, Math.min(1, t));
+      const px = ax + t * dx;
+      const py = ay + t * dy;
+      const dist = Math.hypot(px, py);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestPt = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
+        bestIdx = i;
+      }
+    }
+
+    const bearingDeg = calculateBearing(polyline[bestIdx], polyline[Math.min(bestIdx + 1, polyline.length - 1)]);
+    return { distanceM: bestDist, nearestPoint: bestPt, segmentIndex: bestIdx, bearingDeg };
+  }
+
   function formatDistance(meters) {
     if (!Number.isFinite(meters) || meters <= 0) return '50 m';
     if (meters >= 1000) return `${(meters / 1000).toFixed(1)} km`;
     return `${Math.max(20, Math.round(meters / 10) * 10)} m`;
+  }
+
+  function formatNavDistance(meters) {
+    if (!Number.isFinite(meters) || meters <= 5) return 'Now';
+    if (meters >= 1000) return `${(meters / 1000).toFixed(1)} km`;
+    if (meters < 50) return `${Math.max(5, Math.round(meters / 5) * 5)} m`;
+    return `${Math.round(meters / 10) * 10} m`;
+  }
+
+  function inferManeuverFromStep(step, index, total) {
+    if (step && step.maneuver) return step.maneuver;
+    const mode = String((step && step.mode) || 'ROLL').toUpperCase();
+    if (mode === 'ELEVATOR') return 'elevator';
+    if (mode === 'RAIL') return 'rail';
+    if (mode === 'BUS' || mode === 'TRANSIT') return 'bus';
+    const text = String((step && step.instruction) || '').toLowerCase();
+    if (text.includes('u-turn') || text.includes('uturn')) return 'uturn';
+    if (text.includes('slight left') || text.includes('bear left')) return 'slight-left';
+    if (text.includes('slight right') || text.includes('bear right')) return 'slight-right';
+    if (text.includes('turn left') || text.includes('sharp left') || text.includes(' left ')) return 'left';
+    if (text.includes('turn right') || text.includes('sharp right') || text.includes(' right ')) return 'right';
+    if (text.includes('arrive') || (index === total - 1 && total > 1 && text.includes('destination'))) return 'arrive';
+    return 'straight';
   }
 
   function inferRegionFromCoords(coords) {
@@ -669,8 +757,39 @@
    * @returns {Promise<Object|null>}
    */
   async function geocodeWashington(query, config) {
+    if (query && typeof query === 'object' && Array.isArray(query.coords) && query.coords.length === 2) {
+      const lng = Number(query.coords[0]);
+      const lat = Number(query.coords[1]);
+      if (Number.isFinite(lng) && Number.isFinite(lat)) {
+        return {
+          name: query.name || 'Current Location',
+          fullAddress: query.fullAddress || query.name || `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+          coords: [lng, lat],
+          city: query.city || 'Washington',
+          region: query.region || inferRegionFromCoords([lng, lat]),
+          source: query.source || 'gps-coords'
+        };
+      }
+    }
+
     const raw = String(query || '').trim();
     if (!raw) return null;
+
+    const coordMatch = raw.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
+    if (coordMatch) {
+      const lat = parseFloat(coordMatch[1]);
+      const lng = parseFloat(coordMatch[2]);
+      if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+        return {
+          name: 'Current Location',
+          fullAddress: `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+          coords: [lng, lat],
+          city: 'Washington',
+          region: inferRegionFromCoords([lng, lat]),
+          source: 'gps-coords'
+        };
+      }
+    }
 
     const normalized = raw.toLowerCase();
     if (geocodeCache.has(normalized)) return geocodeCache.get(normalized);
@@ -1596,7 +1715,12 @@
     SEATTLE_LOCATIONS,
     SEATTLE_ELEVATORS,
     haversineKm,
+    haversineMeters,
+    calculateBearing,
+    distanceToPolylineMeters,
     formatDistance,
+    formatNavDistance,
+    inferManeuverFromStep,
     normalizeNameKey,
     normalizeProfile,
     loadSavedProfiles,

@@ -1929,6 +1929,447 @@ html[data-a11y-contrast="dark"] .transit-alert-item.is-crowdsourced {
   }
 }
 
+/* ==========================================================================
+   Stage 2: Google Maps-Style Active Navigation Mode & HUD
+   ========================================================================== */
+
+.transit-app[data-nav-mode="active"] .transit-sidebar,
+.transit-app[data-nav-mode="active"] .transit-sidebar-collapse,
+.transit-app[data-nav-mode="active"] .transit-map-legend,
+.transit-app[data-nav-mode="active"] .transit-mobile-toggle {
+  display: none !important;
+}
+
+.transit-app[data-nav-mode="active"] .transit-map-actions {
+  top: auto;
+  bottom: 108px;
+  right: 16px;
+}
+
+.transit-app[data-nav-mode="active"] .transit-map-controls {
+  bottom: 164px;
+}
+
+.transit-page.is-nav-active .accessibility-settings {
+  bottom: 108px;
+  right: 16px;
+}
+
+/* Directional Heading Cone on Live GPS Blue Dot */
+.taw-blue-dot__cone {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 66px;
+  height: 66px;
+  transform: translate(-50%, -50%) rotate(0deg);
+  pointer-events: none;
+  transition: transform 180ms linear;
+}
+
+.taw-blue-dot__cone::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 34px;
+  height: 34px;
+  transform: translateX(-50%);
+  background: radial-gradient(circle at 50% 100%, rgba(26, 115, 232, 0.52) 0%, rgba(26, 115, 232, 0) 76%);
+  clip-path: polygon(50% 100%, 4% 0%, 96% 0%);
+}
+
+/* Full-Viewport HUD Overlay */
+.transit-nav-hud-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px 16px 18px;
+}
+
+.transit-nav-hud-overlay[hidden] {
+  display: none;
+}
+
+.transit-nav-top-stack {
+  width: min(560px, 100%);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+/* High-Contrast Top Turn Banner */
+.transit-nav-banner {
+  background: #0b462a;
+  color: #ffffff;
+  border-radius: 16px;
+  padding: 14px 16px 12px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.28), 0 2px 6px rgba(15, 23, 42, 0.14);
+  display: grid;
+  gap: 10px;
+}
+
+.transit-nav-banner[hidden] {
+  display: none;
+}
+
+.transit-nav-banner-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.transit-nav-turn-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+
+.transit-nav-banner-body {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: grid;
+  gap: 4px;
+}
+
+.transit-nav-dist-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.transit-nav-step-dist {
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  color: #ffffff;
+}
+
+.transit-nav-banner .transit-nav-step-badge {
+  background: transparent;
+  padding: 0;
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.transit-nav-banner .transit-nav-instruction {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 650;
+  line-height: 1.32;
+  color: #ffffff;
+}
+
+.transit-nav-banner .transit-nav-chip {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ecfdf5;
+  border: 0;
+}
+
+.transit-nav-banner .transit-nav-chip.is-warn {
+  background: #fef3c7;
+  color: #78350f;
+}
+
+.transit-nav-banner .transit-nav-step-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.transit-nav-banner .transit-nav-step-btn {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.transit-nav-banner .transit-nav-step-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* Compact Next-Step Preview Pill ("Then: ...") */
+.transit-nav-then-pill {
+  align-self: flex-start;
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 12px;
+  background: #083320;
+  color: #e2f5ec;
+  font-size: 0.82rem;
+  font-weight: 600;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.22);
+}
+
+.transit-nav-then-pill[hidden] {
+  display: none;
+}
+
+.transit-nav-then-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #86efac;
+  flex: 0 0 auto;
+}
+
+.transit-nav-then-icon {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.transit-nav-then-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.transit-nav-then-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Rerouting / GPS Toast */
+.transit-nav-toast {
+  align-self: center;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.25);
+}
+
+.transit-nav-toast[hidden] {
+  display: none;
+}
+
+/* Arrival State Card */
+.transit-nav-arrival {
+  background: #0d7a3f;
+  color: #ffffff;
+  border-radius: 16px;
+  padding: 16px 18px;
+  box-shadow: 0 12px 32px rgba(13, 122, 63, 0.34);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.transit-nav-arrival[hidden] {
+  display: none;
+}
+
+.transit-nav-arrival-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+
+.transit-nav-arrival-body {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.transit-nav-arrival-body h2 {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 800;
+}
+
+.transit-nav-arrival-body p {
+  margin: 2px 0 0;
+  font-size: 0.84rem;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.transit-nav-arrival-done {
+  min-height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #0b462a;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 750;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+/* Floating Re-center Button inside HUD overlay */
+.transit-nav-hud-overlay .transit-recenter-btn {
+  position: static;
+  pointer-events: auto;
+  align-self: flex-start;
+  margin: auto 0 12px 4px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--taw-border-strong);
+  border-radius: 999px;
+  background: var(--taw-surface);
+  color: var(--taw-accent);
+  font-weight: 700;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.18);
+}
+
+/* Bottom Journey Bar */
+.transit-nav-bottom-bar {
+  pointer-events: auto;
+  width: min(560px, 100%);
+  margin: 0 auto;
+  padding: 12px 16px;
+  border: 1px solid var(--taw-border);
+  border-radius: 16px;
+  background: var(--taw-surface);
+  color: var(--taw-text);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.transit-nav-bottom-bar .transit-nav-eta strong {
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--taw-ok);
+}
+
+.transit-nav-bottom-bar .transit-nav-eta span {
+  font-size: 0.78rem;
+  color: var(--taw-muted);
+}
+
+.transit-nav-bottom-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.transit-nav-voice-btn {
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--taw-border-strong);
+  border-radius: 12px;
+  background: var(--taw-surface-subtle);
+  color: var(--taw-text);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.transit-nav-voice-btn:hover {
+  background: var(--taw-accent-soft);
+  border-color: var(--taw-accent);
+}
+
+.transit-nav-end-btn {
+  min-height: 42px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #dc2626;
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.transit-nav-end-btn:hover {
+  background: #b91c1c;
+}
+
+@media (max-width: 900px) {
+  .transit-nav-hud-overlay {
+    padding: 10px 10px 12px;
+  }
+
+  .transit-nav-banner {
+    padding: 12px 12px 10px;
+  }
+
+  .transit-nav-turn-icon {
+    width: 44px;
+    height: 44px;
+  }
+
+  .transit-nav-step-dist {
+    font-size: 1.25rem;
+  }
+
+  .transit-nav-bottom-bar {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  .transit-nav-voice-btn #nav-voice-label {
+    display: none;
+  }
+
+  .transit-app[data-nav-mode="active"] .transit-map-actions {
+    bottom: 92px;
+    right: 12px;
+  }
+
+  .transit-app[data-nav-mode="active"] .transit-map-controls {
+    bottom: 148px;
+  }
+}
+
+html[data-a11y-contrast="high"] .transit-nav-banner,
+html[data-a11y-contrast="high"] .transit-nav-then-pill {
+  background: #000000;
+  border: 2px solid #ffffff;
+}
+
+html[data-a11y-contrast="dark"] .transit-nav-bottom-bar,
+html[data-a11y-contrast="dark"] .transit-nav-hud-overlay .transit-recenter-btn {
+  background: #111821;
+  border-color: #334155;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .transit-sidebar,
   .transit-sidebar-collapse,
@@ -1938,7 +2379,8 @@ html[data-a11y-contrast="dark"] .transit-alert-item.is-crowdsourced {
   .transit-start-nav-btn,
   .transit-step-btn,
   .transit-input-icon-btn--geo.is-loading svg,
-  .taw-blue-dot::after {
+  .taw-blue-dot::after,
+  .taw-blue-dot__cone {
     transition: none;
     animation: none;
   }

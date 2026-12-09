@@ -41,7 +41,7 @@
     </nav>
   </header>
 
-  <main id="main-content" class="transit-app" data-sidebar-open="true" data-mobile-view="list">
+  <main id="main-content" class="transit-app" data-sidebar-open="true" data-mobile-view="list" data-nav-mode="overview">
     <h1 class="visually-hidden">TransitAccess WA — Step-Free Washington Transit Planner</h1>
 
     <!-- Visually-hidden assertive announcer for barrier reports & route updates -->
@@ -55,30 +55,79 @@
         </div>
       </div>
 
-      <!-- Floating Live Turn-by-Turn Navigation HUD -->
-      <div class="transit-nav-hud" id="nav-hud" role="region" aria-label="Live turn-by-turn navigation" hidden>
-        <div class="transit-nav-hud-top">
-          <span class="transit-nav-step-badge" id="nav-step-badge">Step 1 &middot; ROLL</span>
-          <div class="transit-nav-top-actions">
-            <button class="transit-nav-pill-btn" id="nav-voice-btn" type="button" aria-pressed="true" aria-label="Mute voice guidance">
+      <!-- Stage 2: Google Maps-Style Active Turn-by-Turn HUD -->
+      <div class="transit-nav-hud-overlay" id="nav-hud" role="region" aria-label="Live turn-by-turn navigation" hidden>
+        <div class="transit-nav-top-stack">
+          <!-- High-Contrast Top Turn Banner -->
+          <div class="transit-nav-banner" id="nav-banner">
+            <div class="transit-nav-banner-main">
+              <div class="transit-nav-turn-icon" id="nav-turn-icon" aria-hidden="true"></div>
+              <div class="transit-nav-banner-body">
+                <div class="transit-nav-dist-row">
+                  <span class="transit-nav-step-dist" id="nav-step-dist">--</span>
+                  <span class="transit-nav-step-badge" id="nav-step-badge">Step 1 of 1</span>
+                </div>
+                <p class="transit-nav-instruction" id="nav-instruction">Starting step-free navigation&hellip;</p>
+                <div class="transit-nav-meta-row" id="nav-meta-row" aria-label="Step accessibility details"></div>
+              </div>
+            </div>
+            <div class="transit-nav-step-controls" role="group" aria-label="Manual step controls">
+              <button class="transit-nav-step-btn" id="nav-prev-btn" type="button" aria-label="Previous step">
+                <svg aria-hidden="true" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 5L7.5 10L12.5 15"></path></svg>
+                <span>Prev</span>
+              </button>
+              <button class="transit-nav-step-btn" id="nav-next-btn" type="button" aria-label="Next step">
+                <span>Next</span>
+                <svg aria-hidden="true" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 5L12.5 10L7.5 15"></path></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Compact Next-Step Preview Pill ("Then: ...") -->
+          <div class="transit-nav-then-pill" id="nav-then-pill" hidden>
+            <span class="transit-nav-then-label">Then</span>
+            <span class="transit-nav-then-icon" id="nav-then-icon" aria-hidden="true"></span>
+            <span class="transit-nav-then-text" id="nav-then-text"></span>
+          </div>
+
+          <!-- Rerouting / GPS Toast -->
+          <div class="transit-nav-toast" id="nav-status-toast" role="status" aria-live="polite" hidden></div>
+
+          <!-- Arrival State Card -->
+          <div class="transit-nav-arrival" id="nav-arrival-card" role="status" aria-live="assertive" hidden>
+            <div class="transit-nav-arrival-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17L4 12"></path></svg>
+            </div>
+            <div class="transit-nav-arrival-body">
+              <h2>You have arrived</h2>
+              <p id="nav-arrival-dest">Destination reached via step-free route.</p>
+            </div>
+            <button class="transit-nav-arrival-done" id="nav-arrival-done-btn" type="button">Done</button>
+          </div>
+        </div>
+
+        <!-- Floating Re-center Button during live navigation -->
+        <button class="transit-recenter-btn" id="nav-recenter-btn" type="button" hidden>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+            <circle cx="12" cy="12" r="7"></circle>
+          </svg>
+          <span>Re-center</span>
+        </button>
+
+        <!-- Bottom Journey Bar -->
+        <div class="transit-nav-bottom-bar" id="nav-bottom-bar" role="region" aria-label="Journey progress and controls">
+          <div class="transit-nav-eta">
+            <strong id="nav-eta-primary">-- min &middot; --</strong>
+            <span id="nav-gps-status">Acquiring live GPS&hellip;</span>
+          </div>
+          <div class="transit-nav-bottom-actions">
+            <button class="transit-nav-voice-btn" id="nav-voice-btn" type="button" aria-pressed="true" aria-label="Mute voice guidance" title="Toggle voice guidance">
               <span aria-hidden="true" id="nav-voice-icon">&#128266;</span>
               <span id="nav-voice-label">Voice On</span>
             </button>
-            <button class="transit-nav-pill-btn transit-nav-pill-btn--exit" id="nav-exit-btn" type="button">
-              Exit Navigation
-            </button>
-          </div>
-        </div>
-        <p class="transit-nav-instruction" id="nav-instruction">Starting step-free navigation&hellip;</p>
-        <div class="transit-nav-meta-row" id="nav-meta-row"></div>
-        <div class="transit-nav-footer">
-          <div class="transit-nav-eta">
-            <strong id="nav-eta-primary">Calculating remaining trip&hellip;</strong>
-            <span id="nav-gps-status">Waiting for GPS lock&hellip;</span>
-          </div>
-          <div class="transit-nav-step-controls">
-            <button class="transit-nav-step-btn" id="nav-prev-btn" type="button">Previous</button>
-            <button class="transit-nav-step-btn" id="nav-next-btn" type="button">Next Step</button>
+            <button class="transit-nav-end-btn" id="nav-exit-btn" type="button">End Journey</button>
           </div>
         </div>
       </div>
@@ -94,16 +143,6 @@
           <span>Report Barrier</span>
         </button>
       </div>
-
-      <!-- Floating Re-center Button during live navigation -->
-      <button class="transit-recenter-btn" id="nav-recenter-btn" type="button" hidden>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="3"></circle>
-          <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
-          <circle cx="12" cy="12" r="7"></circle>
-        </svg>
-        <span>Re-center</span>
-      </button>
 
       <!-- Bottom-Right Custom Map Controls (+, -, Locate Me, Fit Route) -->
       <div class="transit-map-controls" role="group" aria-label="Map controls">
@@ -339,7 +378,7 @@
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"></path>
                 </svg>
-                <span id="start-nav-label">Start Navigation</span>
+                <span id="start-nav-label">Start Journey</span>
               </button>
             </div>
           </div>
@@ -407,13 +446,20 @@
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="./scripts/page-transitions.js?v=4"></script>
   <script src="./scripts/accessibility-settings.js?v=10"></script>
-  <script src="./js/transit-routing.js?v=3"></script>
+  <script src="./js/transit-routing.js?v=4"></script>
   <script>
     (() => {
       'use strict';
 
       const Routing = window.TransitAccessRouting;
       if (!Routing) return;
+
+      const NAV_STEP_ADVANCE_M = 18;
+      const NAV_OFF_ROUTE_M = 38;
+      const NAV_REROUTE_COOLDOWN_MS = 12000;
+      const NAV_ACTIVE_ZOOM = 17.6;
+      const prefersReducedMotion = () =>
+        typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       let profile = Routing.loadMobilityProfile();
       let selectedBarrierType = 'Broken Elevator';
@@ -424,6 +470,7 @@
       let rampMarkersById = new Map();
       let activeStepMarker = null;
       let userDotMarker = null;
+      let userConeEl = null;
       let latestRoute = null;
       let latestCurbRamps = null;
       let latestAlerts = [];
@@ -436,10 +483,16 @@
 
       // Live Turn-by-Turn Navigation state
       let isNavigating = false;
+      let navArrived = false;
       let navStepIndex = 0;
       let followUser = true;
       let voiceEnabled = true;
       let geoWatchId = null;
+      let userHeadingDeg = 0;
+      let lastGpsCoords = null;
+      let isRerouting = false;
+      let lastRerouteAt = 0;
+      let navToastTimer = null;
 
       let barrierSuggestTimer = null;
 
@@ -487,7 +540,17 @@
         routeMetrics: document.getElementById('route-metrics'),
         routeSteps: document.getElementById('route-step-list'),
         navHud: document.getElementById('nav-hud'),
+        navBanner: document.getElementById('nav-banner'),
+        navTurnIcon: document.getElementById('nav-turn-icon'),
+        navStepDist: document.getElementById('nav-step-dist'),
         navStepBadge: document.getElementById('nav-step-badge'),
+        navThenPill: document.getElementById('nav-then-pill'),
+        navThenIcon: document.getElementById('nav-then-icon'),
+        navThenText: document.getElementById('nav-then-text'),
+        navStatusToast: document.getElementById('nav-status-toast'),
+        navArrivalCard: document.getElementById('nav-arrival-card'),
+        navArrivalDest: document.getElementById('nav-arrival-dest'),
+        navArrivalDoneBtn: document.getElementById('nav-arrival-done-btn'),
         navVoiceBtn: document.getElementById('nav-voice-btn'),
         navVoiceIcon: document.getElementById('nav-voice-icon'),
         navVoiceLabel: document.getElementById('nav-voice-label'),
@@ -523,6 +586,19 @@
         BUS: '<svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="13" height="11" rx="2"></rect><path d="M3.5 9.5H16.5"></path><circle cx="6.8" cy="12" r="0.8" fill="currentColor"></circle><circle cx="13.2" cy="12" r="0.8" fill="currentColor"></circle><path d="M5.5 14.5V16.8M14.5 14.5V16.8"></path></svg>',
         TRANSIT: '<svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="13" height="11" rx="2"></rect><path d="M3.5 9.5H16.5"></path><circle cx="6.8" cy="12" r="0.8" fill="currentColor"></circle><circle cx="13.2" cy="12" r="0.8" fill="currentColor"></circle><path d="M5.5 14.5V16.8M14.5 14.5V16.8"></path></svg>',
         ROLL: '<svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10H15"></path><path d="M11 6L15 10L11 14"></path></svg>'
+      };
+
+      const NAV_MANEUVER_ICONS = {
+        straight: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"></path><path d="M6.5 10.5L12 5L17.5 10.5"></path></svg>',
+        left: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 19V11C17 9.3 15.7 8 14 8H5"></path><path d="M9.5 3.5L5 8L9.5 12.5"></path></svg>',
+        right: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19V11C7 9.3 8.3 8 10 8H19"></path><path d="M14.5 3.5L19 8L14.5 12.5"></path></svg>',
+        'slight-left': '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 19V13L7 5"></path><path d="M7 11V5H13"></path></svg>',
+        'slight-right': '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19V13L17 5"></path><path d="M17 11V5H11"></path></svg>',
+        uturn: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 19V9C17 6.2 14.8 4 12 4C9.2 4 7 6.2 7 9V15"></path><path d="M3.5 11.5L7 15L10.5 11.5"></path></svg>',
+        elevator: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="3"></rect><path d="M9 10.5L12 7.5L15 10.5"></path><path d="M9 14L12 17L15 14"></path></svg>',
+        rail: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="13.5" rx="3"></rect><path d="M5 11H19"></path><circle cx="9" cy="14" r="1" fill="currentColor"></circle><circle cx="15" cy="14" r="1" fill="currentColor"></circle><path d="M8 17L6 20.5M16 17L18 20.5"></path></svg>',
+        bus: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="13" rx="2.5"></rect><path d="M4 11H20"></path><circle cx="8" cy="14" r="1" fill="currentColor"></circle><circle cx="16" cy="14" r="1" fill="currentColor"></circle><path d="M6.5 17V20M17.5 17V20"></path></svg>',
+        arrive: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21S6 14.6 6 10A6 6 0 1 1 18 10C18 14.6 12 21 12 21Z"></path><circle cx="12" cy="10" r="2.2"></circle></svg>'
       };
 
       const STEP_LABELS = {
@@ -675,6 +751,13 @@
         };
       }
 
+      function updateUserConeRotation() {
+        if (!userConeEl || !map) return;
+        const mapBearing = typeof map.getBearing === 'function' ? map.getBearing() : 0;
+        const relDeg = (userHeadingDeg - mapBearing + 360) % 360;
+        userConeEl.style.transform = `translate(-50%, -50%) rotate(${relDeg.toFixed(1)}deg)`;
+      }
+
       function updateUserBlueDot(coords, accuracy) {
         userLocation = { coords, accuracy: Number(accuracy) || 30 };
         if (!map || !mapLoaded) return;
@@ -689,12 +772,20 @@
           dotEl.className = 'taw-blue-dot';
           dotEl.setAttribute('role', 'img');
           dotEl.setAttribute('aria-label', 'Your current GPS location');
-          userDotMarker = new window.maplibregl.Marker({ element: dotEl })
+
+          const cone = document.createElement('span');
+          cone.className = 'taw-blue-dot__cone';
+          cone.setAttribute('aria-hidden', 'true');
+          dotEl.appendChild(cone);
+          userConeEl = cone;
+
+          userDotMarker = new window.maplibregl.Marker({ element: dotEl, anchor: 'center' })
             .setLngLat(coords)
             .addTo(map);
         } else {
           userDotMarker.setLngLat(coords);
         }
+        updateUserConeRotation();
       }
 
       function formatGeolocationError(err) {
@@ -1165,36 +1256,102 @@
       }
 
       // =========================================================================
-      // Live Turn-by-Turn Navigation Mode (HUD + GPS watchPosition + Voice)
+      // Stage 2: Active Turn-by-Turn Navigation Mode (Google Maps-Style HUD)
       // =========================================================================
-      function speakStep(step, idx) {
-        if (!voiceEnabled || !step || typeof window.speechSynthesis === 'undefined') return;
+      function showNavToast(message, durationMs) {
+        if (!els.navStatusToast) return;
+        window.clearTimeout(navToastTimer);
+        els.navStatusToast.textContent = message;
+        els.navStatusToast.hidden = false;
+        if (durationMs > 0) {
+          navToastTimer = window.setTimeout(() => {
+            if (els.navStatusToast) els.navStatusToast.hidden = true;
+          }, durationMs);
+        }
+      }
+
+      function hideNavToast() {
+        window.clearTimeout(navToastTimer);
+        if (els.navStatusToast) els.navStatusToast.hidden = true;
+      }
+
+      function speakText(msg) {
+        if (!voiceEnabled || !msg || typeof window.speechSynthesis === 'undefined') return;
         try {
           window.speechSynthesis.cancel();
-          const total = latestRoute && latestRoute.steps ? latestRoute.steps.length : 1;
-          const curbText = step.curbCut ? 'Curb cuts verified.' : '';
-          const slopeText = step.slopePct > 0 ? `Maximum slope ${step.slopePct} percent.` : 'Level boarding.';
-          const msg = `Step ${idx + 1} of ${total}. ${step.mode}. ${step.instruction} Distance ${step.distanceText}. ${slopeText} ${curbText}`;
           const utter = new SpeechSynthesisUtterance(msg);
-          utter.rate = 1.0;
+          utter.lang = 'en-US';
+          utter.rate = 1.02;
           utter.pitch = 1.0;
           window.speechSynthesis.speak(utter);
         } catch (_) {}
+      }
+
+      function speakStep(step, idx, includeWarnings) {
+        if (!step) return;
+        const total = latestRoute && latestRoute.steps ? latestRoute.steps.length : 1;
+        const curbText = step.curbCut ? 'Curb cuts verified.' : '';
+        const slopeText = step.slopePct > 0 ? `Maximum slope ${step.slopePct} percent.` : 'Level boarding.';
+        const elevText = String(step.mode || '').toUpperCase() === 'ELEVATOR' ? 'Elevator operational.' : '';
+        const warnText = (includeWarnings && latestRoute && Array.isArray(latestRoute.warnings) && latestRoute.warnings.length)
+          ? latestRoute.warnings[0]
+          : '';
+        const msg = `Step ${idx + 1} of ${total}. ${step.instruction} ${elevText} ${slopeText} ${curbText} ${warnText}`.trim();
+        speakText(msg);
       }
 
       function syncVoiceButton() {
         if (!els.navVoiceBtn) return;
         els.navVoiceBtn.setAttribute('aria-pressed', String(voiceEnabled));
         els.navVoiceBtn.setAttribute('aria-label', voiceEnabled ? 'Mute voice guidance' : 'Unmute voice guidance');
+        els.navVoiceBtn.classList.toggle('is-muted', !voiceEnabled);
         if (els.navVoiceIcon) els.navVoiceIcon.innerHTML = voiceEnabled ? '&#128266;' : '&#128263;';
         if (els.navVoiceLabel) els.navVoiceLabel.textContent = voiceEnabled ? 'Voice On' : 'Muted';
       }
 
+      function getStepBearing(step) {
+        const start = step && (step.coords || step.startCoords);
+        const end = step && step.endCoords;
+        if (Array.isArray(start) && Array.isArray(end) && Routing.haversineMeters(start, end) > 3) {
+          return Routing.calculateBearing(start, end);
+        }
+        if (latestRoute && Array.isArray(latestRoute.coordinates) && latestRoute.coordinates.length >= 2) {
+          if (userLocation && Array.isArray(userLocation.coords)) {
+            return Routing.distanceToPolylineMeters(userLocation.coords, latestRoute.coordinates).bearingDeg;
+          }
+          return Routing.calculateBearing(latestRoute.coordinates[0], latestRoute.coordinates[1]);
+        }
+        return 0;
+      }
+
+      function focusNavCamera(centerCoords, { fly = false } = {}) {
+        if (!map || !mapLoaded || !Array.isArray(centerCoords)) return;
+        const pitch = prefersReducedMotion() ? 0 : 48;
+        const duration = prefersReducedMotion() ? 0 : (fly ? 850 : 500);
+        const opts = {
+          center: centerCoords,
+          zoom: NAV_ACTIVE_ZOOM,
+          pitch,
+          bearing: userHeadingDeg,
+          duration,
+          essential: true
+        };
+        if (fly) map.flyTo(opts);
+        else map.easeTo(opts);
+        updateUserConeRotation();
+      }
+
+      function formatArrivalClock(minutesFromNow) {
+        const arrival = new Date(Date.now() + Math.max(0, minutesFromNow) * 60000);
+        return arrival.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      }
+
       function computeRemainingMetrics(stepIdx) {
         if (!latestRoute || !Array.isArray(latestRoute.steps)) {
-          return { remainingMin: 0, remainingDistText: '0 m' };
+          return { stepDistM: 0, remainingMin: 0, remainingDistText: '0 m' };
         }
         const steps = latestRoute.steps;
+        let stepDistM = Number(steps[stepIdx] && steps[stepIdx].distanceM) || 150;
         let remM = 0;
         let remSec = 0;
 
@@ -1204,10 +1361,11 @@
           let stepSec = Number(st.durationSec) || 120;
 
           if (i === stepIdx && userLocation && Array.isArray(st.endCoords)) {
-            const liveM = Routing.haversineKm(userLocation.coords, st.endCoords) * 1000;
+            const liveM = Routing.haversineMeters(userLocation.coords, st.endCoords);
             if (Number.isFinite(liveM) && liveM < stepM * 2.5) {
               const ratio = Math.min(1, liveM / Math.max(1, stepM));
               stepM = liveM;
+              stepDistM = liveM;
               stepSec = Math.max(15, stepSec * ratio);
             }
           }
@@ -1216,109 +1374,272 @@
         }
 
         return {
-          remainingMin: Math.max(1, Math.round(remSec / 60)),
+          stepDistM,
+          remainingMin: navArrived ? 0 : Math.max(1, Math.round(remSec / 60)),
           remainingDistText: Routing.formatDistance(remM)
         };
       }
 
-      function renderNavigationHUD({ speak = false, panToStep = false } = {}) {
+      function renderNavigationHUD({ speak = false, panToStep = false, includeWarnings = false } = {}) {
         if (!isNavigating || !latestRoute || !Array.isArray(latestRoute.steps) || !latestRoute.steps.length) return;
         const steps = latestRoute.steps;
         navStepIndex = Math.max(0, Math.min(steps.length - 1, navStepIndex));
         const step = steps[navStepIndex];
+        const nextStep = steps[navStepIndex + 1] || null;
+        const { stepDistM, remainingMin, remainingDistText } = computeRemainingMetrics(navStepIndex);
 
+        if (els.navBanner) els.navBanner.hidden = navArrived;
+        if (els.navArrivalCard) els.navArrivalCard.hidden = !navArrived;
+
+        if (navArrived) {
+          if (els.navThenPill) els.navThenPill.hidden = true;
+          if (els.navArrivalDest) {
+            const destName = (latestRoute.destination && latestRoute.destination.name) || 'your destination';
+            els.navArrivalDest.textContent = `${destName} \u00b7 Step-free route complete.`;
+          }
+          if (els.navEtaPrimary) els.navEtaPrimary.textContent = 'Arrived \u00b7 0 m';
+          if (els.navGpsStatus) els.navGpsStatus.textContent = 'Destination reached';
+          return;
+        }
+
+        const maneuver = Routing.inferManeuverFromStep(step, navStepIndex, steps.length);
+        if (els.navTurnIcon) {
+          els.navTurnIcon.innerHTML = NAV_MANEUVER_ICONS[maneuver] || NAV_MANEUVER_ICONS.straight;
+        }
+        if (els.navStepDist) {
+          els.navStepDist.textContent = Routing.formatNavDistance(stepDistM);
+        }
         if (els.navStepBadge) {
-          els.navStepBadge.textContent = `Step ${navStepIndex + 1} of ${steps.length} \u00b7 ${step.mode}`;
+          els.navStepBadge.textContent = `Step ${navStepIndex + 1} of ${steps.length}`;
         }
         if (els.navInstruction) {
           els.navInstruction.textContent = step.instruction;
         }
         if (els.navMetaRow) {
           els.navMetaRow.innerHTML = '';
-          const chips = [
-            step.distanceText,
-            `Slope: ${step.slopePct}%`,
-            step.curbCut ? 'Curb cuts verified' : 'Check crossing'
-          ];
-          if (step.mode === 'ELEVATOR') chips.push('Elevator operational');
-          chips.forEach((txt) => {
+          const chips = [];
+          if (Number.isFinite(step.slopePct)) {
+            chips.push({
+              txt: `Slope ${step.slopePct}%`,
+              warn: step.slopePct > Number(profile.maxSlope || 4)
+            });
+          }
+          chips.push({
+            txt: step.curbCut ? 'Curb cuts OK' : 'Check crossing',
+            warn: !step.curbCut
+          });
+          if (String(step.mode || '').toUpperCase() === 'ELEVATOR') {
+            chips.push({ txt: 'Elevator operational', warn: false });
+          }
+          chips.forEach((c) => {
             const span = document.createElement('span');
-            span.className = 'transit-nav-chip';
-            span.textContent = txt;
+            span.className = 'transit-nav-chip' + (c.warn ? ' is-warn' : '');
+            span.textContent = c.txt;
             els.navMetaRow.appendChild(span);
           });
         }
 
-        const { remainingMin, remainingDistText } = computeRemainingMetrics(navStepIndex);
+        // Compact "Then: ..." Next-Step Preview Pill
+        if (els.navThenPill && els.navThenText && els.navThenIcon) {
+          els.navThenPill.hidden = false;
+          if (nextStep) {
+            const nextManeuver = Routing.inferManeuverFromStep(nextStep, navStepIndex + 1, steps.length);
+            els.navThenIcon.innerHTML = NAV_MANEUVER_ICONS[nextManeuver] || NAV_MANEUVER_ICONS.straight;
+            els.navThenText.textContent = nextStep.instruction;
+          } else {
+            const destName = (latestRoute.destination && latestRoute.destination.name) || 'Destination';
+            els.navThenIcon.innerHTML = NAV_MANEUVER_ICONS.arrive;
+            els.navThenText.textContent = `Arrive at ${destName}`;
+          }
+        }
+
         if (els.navEtaPrimary) {
-          els.navEtaPrimary.textContent = `Remaining: ~${remainingMin} min (${remainingDistText})`;
+          els.navEtaPrimary.textContent = `${remainingMin} min \u00b7 ${remainingDistText}`;
+        }
+        if (els.navGpsStatus && !userLocation) {
+          els.navGpsStatus.textContent = `Est. arrival ${formatArrivalClock(remainingMin)}`;
         }
 
         if (els.navPrevBtn) els.navPrevBtn.disabled = navStepIndex <= 0;
         if (els.navNextBtn) {
-          els.navNextBtn.textContent = navStepIndex >= steps.length - 1 ? 'Finish' : 'Next Step';
+          const isLast = navStepIndex >= steps.length - 1;
+          els.navNextBtn.innerHTML = `<span>${isLast ? 'Finish' : 'Next'}</span><svg aria-hidden="true" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 5L12.5 10L7.5 15"></path></svg>`;
         }
 
-        selectStep(navStepIndex, { panMap: panToStep, openPopup: false, scrollIntoPanel: false });
+        selectStep(navStepIndex, { panMap: false, openPopup: false, scrollIntoPanel: false });
+        if (panToStep) {
+          const focusCoords = step.coords || step.startCoords || (latestRoute.origin && latestRoute.origin.coords);
+          if (Array.isArray(focusCoords)) {
+            userHeadingDeg = getStepBearing(step);
+            if (!userLocation) updateUserBlueDot(focusCoords, 20);
+            if (followUser) focusNavCamera(focusCoords, { fly: false });
+          }
+        }
 
         if (speak) {
-          speakStep(step, navStepIndex);
+          speakStep(step, navStepIndex, includeWarnings);
+        }
+      }
+
+      function triggerArrival() {
+        navArrived = true;
+        renderNavigationHUD({ speak: false, panToStep: false });
+        const destName = (latestRoute && latestRoute.destination && latestRoute.destination.name) || 'your destination';
+        speakText(`You have arrived at ${destName}.`);
+        announce(`Arrived at ${destName}.`);
+        if (map && mapLoaded && latestRoute && latestRoute.destination && Array.isArray(latestRoute.destination.coords)) {
+          map.easeTo({
+            center: latestRoute.destination.coords,
+            zoom: 17.2,
+            pitch: 0,
+            bearing: 0,
+            duration: prefersReducedMotion() ? 0 : 650
+          });
+        }
+      }
+
+      async function triggerOffRouteReroute(coords) {
+        if (!isNavigating || isRerouting || !latestRoute || !latestRoute.destination) return;
+        const now = Date.now();
+        if (now - lastRerouteAt < NAV_REROUTE_COOLDOWN_MS) return;
+
+        isRerouting = true;
+        lastRerouteAt = now;
+        showNavToast('Off route \u2014 recalculating step-free path\u2026', 0);
+        speakText('Off route. Recalculating step-free route.');
+        announce('Off route. Recalculating step-free route from your current location.');
+
+        try {
+          const rerouted = await Routing.planTripWithOTP2(
+            { name: 'Current Location', coords },
+            latestRoute.destination,
+            profile
+          );
+          if (!isNavigating) return;
+          if (rerouted && !rerouted.error) {
+            navStepIndex = 0;
+            navArrived = false;
+            renderRoute(rerouted);
+            userHeadingDeg = getStepBearing(rerouted.steps && rerouted.steps[0]);
+            renderNavigationHUD({ speak: true, panToStep: false, includeWarnings: true });
+            showNavToast('Route updated from your current location.', 3500);
+            if (followUser) focusNavCamera(coords, { fly: false });
+          } else {
+            showNavToast('Could not recalculate route. Staying on current path.', 3500);
+          }
+        } catch (_) {
+          if (isNavigating) showNavToast('Offline \u2014 keeping current route.', 3500);
+        } finally {
+          isRerouting = false;
         }
       }
 
       function handleLiveGpsUpdate(pos) {
-        const coords = [pos.coords.longitude, pos.coords.latitude];
-        const accuracy = pos.coords.accuracy || 25;
-        updateUserBlueDot(coords, accuracy);
+        if (!pos || !pos.coords) return;
+        const { longitude, latitude, accuracy, heading, speed } = pos.coords;
+        if (!Number.isFinite(longitude) || !Number.isFinite(latitude)) return;
 
-        if (els.navGpsStatus) {
-          els.navGpsStatus.textContent = `Live GPS active (\u00b1${Math.round(accuracy)} m)`;
+        const coords = [longitude, latitude];
+        const acc = accuracy || 25;
+        const movedM = lastGpsCoords ? Routing.haversineMeters(lastGpsCoords, coords) : 0;
+
+        // Heading / Turn Rotation: use GPS heading when moving, else bearing along current route segment
+        const isMoving = (Number.isFinite(speed) && speed > 0.4) || movedM > 3.5;
+        if (isMoving && Number.isFinite(heading) && heading >= 0 && heading <= 360) {
+          userHeadingDeg = heading;
+        } else if (isMoving && lastGpsCoords && movedM > 3.5) {
+          userHeadingDeg = Routing.calculateBearing(lastGpsCoords, coords);
+        } else if (latestRoute && Array.isArray(latestRoute.steps) && latestRoute.steps[navStepIndex]) {
+          userHeadingDeg = getStepBearing(latestRoute.steps[navStepIndex]);
         }
 
-        if (followUser && map && mapLoaded) {
-          map.easeTo({ center: coords, zoom: Math.max(map.getZoom(), 16), duration: 450 });
+        lastGpsCoords = coords;
+        updateUserBlueDot(coords, acc);
+
+        if (followUser && map && mapLoaded && isNavigating) {
+          focusNavCamera(coords, { fly: false });
         }
 
-        if (!isNavigating || !latestRoute || !Array.isArray(latestRoute.steps)) return;
+        if (!isNavigating || navArrived || !latestRoute || !Array.isArray(latestRoute.steps)) return;
         const steps = latestRoute.steps;
         const currentStep = steps[navStepIndex];
 
-        if (currentStep && navStepIndex < steps.length - 1) {
-          const target = Array.isArray(currentStep.endCoords)
-            ? currentStep.endCoords
-            : (steps[navStepIndex + 1] && steps[navStepIndex + 1].coords);
-          if (target && Routing.haversineKm(coords, target) <= 0.035) {
-            navStepIndex += 1;
-            announce(`Approaching next step: ${steps[navStepIndex].instruction}`);
-            renderNavigationHUD({ speak: true, panToStep: false });
+        // Arrival check (within ~18m of destination)
+        if (latestRoute.destination && Array.isArray(latestRoute.destination.coords)) {
+          if (Routing.haversineMeters(coords, latestRoute.destination.coords) <= NAV_STEP_ADVANCE_M) {
+            triggerArrival();
             return;
           }
         }
 
-        const { remainingMin, remainingDistText } = computeRemainingMetrics(navStepIndex);
-        if (els.navEtaPrimary) {
-          els.navEtaPrimary.textContent = `Remaining: ~${remainingMin} min (${remainingDistText})`;
+        // Step auto-advance (within ~18m of current step endpoint)
+        if (currentStep) {
+          const target = Array.isArray(currentStep.endCoords)
+            ? currentStep.endCoords
+            : (steps[navStepIndex + 1] && steps[navStepIndex + 1].coords);
+          if (target && Routing.haversineMeters(coords, target) <= NAV_STEP_ADVANCE_M) {
+            if (navStepIndex < steps.length - 1) {
+              navStepIndex += 1;
+              announce(`Approaching next step: ${steps[navStepIndex].instruction}`);
+              renderNavigationHUD({ speak: true, panToStep: false });
+              return;
+            }
+            triggerArrival();
+            return;
+          }
+        }
+
+        // Off-route drift check (> ~38m from active route polyline)
+        if (Array.isArray(latestRoute.coordinates) && latestRoute.coordinates.length >= 2) {
+          const polyCheck = Routing.distanceToPolylineMeters(coords, latestRoute.coordinates);
+          if (polyCheck.distanceM > NAV_OFF_ROUTE_M) {
+            triggerOffRouteReroute(coords);
+          }
+        }
+
+        const { stepDistM, remainingMin, remainingDistText } = computeRemainingMetrics(navStepIndex);
+        if (els.navStepDist) els.navStepDist.textContent = Routing.formatNavDistance(stepDistM);
+        if (els.navEtaPrimary) els.navEtaPrimary.textContent = `${remainingMin} min \u00b7 ${remainingDistText}`;
+        if (els.navGpsStatus) {
+          els.navGpsStatus.textContent = `Est. ${formatArrivalClock(remainingMin)} \u00b7 GPS \u00b1${Math.round(acc)} m`;
         }
       }
 
       function startNavigation() {
         if (!latestRoute || !Array.isArray(latestRoute.steps) || !latestRoute.steps.length) return;
         isNavigating = true;
+        navArrived = false;
         navStepIndex = selectedStepIndex >= 0 ? selectedStepIndex : 0;
         followUser = true;
+        isRerouting = false;
 
+        if (els.app) els.app.dataset.navMode = 'active';
+        document.body.classList.add('is-nav-active');
         if (els.navHud) els.navHud.hidden = false;
         if (els.navRecenterBtn) els.navRecenterBtn.hidden = true;
         if (els.startNavBtn) els.startNavBtn.classList.add('is-active');
-        if (els.startNavLabel) els.startNavLabel.textContent = 'Exit Navigation';
+        if (els.startNavLabel) els.startNavLabel.textContent = 'End Journey';
+        hideNavToast();
 
-        // On mobile, switch to Map focus so the HUD + live map are front and center
         if (window.innerWidth <= 900) {
           setMobileMode('map');
         }
 
+        const firstStep = latestRoute.steps[navStepIndex];
+        const startCoords = (userLocation && userLocation.coords)
+          || (firstStep && (firstStep.coords || firstStep.startCoords))
+          || (latestRoute.origin && latestRoute.origin.coords)
+          || Routing.DEFAULT_CONFIG.seattleCenter;
+        userHeadingDeg = getStepBearing(firstStep);
+
         syncVoiceButton();
-        renderNavigationHUD({ speak: true, panToStep: true });
+        renderNavigationHUD({ speak: true, panToStep: false, includeWarnings: true });
+
+        if (map && mapLoaded) {
+          map.resize();
+          updateUserBlueDot(startCoords, (userLocation && userLocation.accuracy) || 20);
+          focusNavCamera(startCoords, { fly: true });
+        }
 
         if (navigator.geolocation) {
           if (els.navGpsStatus) els.navGpsStatus.textContent = 'Acquiring live GPS tracking\u2026';
@@ -1326,21 +1647,25 @@
           geoWatchId = navigator.geolocation.watchPosition(
             handleLiveGpsUpdate,
             () => {
+              if (!isNavigating) return;
+              showNavToast('GPS unavailable \u2014 use Prev / Next to step through.', 4500);
               if (els.navGpsStatus) {
-                els.navGpsStatus.textContent = 'GPS unavailable \u2014 use Previous / Next Step to preview route';
+                els.navGpsStatus.textContent = 'GPS unavailable \u2014 manual step mode';
               }
             },
-            { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 }
+            { enableHighAccuracy: true, maximumAge: 1500, timeout: 10000 }
           );
-        } else if (els.navGpsStatus) {
-          els.navGpsStatus.textContent = 'GPS not supported \u2014 use Previous / Next Step';
+        } else {
+          showNavToast('GPS not supported \u2014 use Prev / Next to step through.', 4500);
         }
 
-        announce(`Started turn-by-turn navigation. Step ${navStepIndex + 1}: ${latestRoute.steps[navStepIndex].instruction}`);
+        announce(`Started active turn-by-turn navigation. Step ${navStepIndex + 1}: ${firstStep.instruction}`);
       }
 
       function stopNavigation() {
         isNavigating = false;
+        navArrived = false;
+        followUser = true;
         if (geoWatchId !== null && navigator.geolocation) {
           navigator.geolocation.clearWatch(geoWatchId);
           geoWatchId = null;
@@ -1348,11 +1673,24 @@
         if (typeof window.speechSynthesis !== 'undefined') {
           try { window.speechSynthesis.cancel(); } catch (_) {}
         }
+        hideNavToast();
         if (els.navHud) els.navHud.hidden = true;
         if (els.navRecenterBtn) els.navRecenterBtn.hidden = true;
+        if (els.app) els.app.dataset.navMode = 'overview';
+        document.body.classList.remove('is-nav-active');
         if (els.startNavBtn) els.startNavBtn.classList.remove('is-active');
-        if (els.startNavLabel) els.startNavLabel.textContent = 'Start Navigation';
-        announce('Exited live turn-by-turn navigation.');
+        if (els.startNavLabel) els.startNavLabel.textContent = 'Start Journey';
+
+        if (map && mapLoaded) {
+          map.resize();
+          map.easeTo({
+            pitch: 0,
+            bearing: 0,
+            duration: prefersReducedMotion() ? 0 : 450
+          });
+          window.setTimeout(() => fitRouteBounds(), 120);
+        }
+        announce('Ended active journey. Returned to route overview.');
       }
 
       if (els.startNavBtn) {
@@ -1366,6 +1704,10 @@
         els.navExitBtn.addEventListener('click', stopNavigation);
       }
 
+      if (els.navArrivalDoneBtn) {
+        els.navArrivalDoneBtn.addEventListener('click', stopNavigation);
+      }
+
       if (els.navVoiceBtn) {
         els.navVoiceBtn.addEventListener('click', () => {
           voiceEnabled = !voiceEnabled;
@@ -1373,7 +1715,7 @@
           if (!voiceEnabled && typeof window.speechSynthesis !== 'undefined') {
             try { window.speechSynthesis.cancel(); } catch (_) {}
           } else if (voiceEnabled && isNavigating && latestRoute && latestRoute.steps[navStepIndex]) {
-            speakStep(latestRoute.steps[navStepIndex], navStepIndex);
+            speakStep(latestRoute.steps[navStepIndex], navStepIndex, false);
           }
         });
       }
@@ -1381,6 +1723,7 @@
       if (els.navPrevBtn) {
         els.navPrevBtn.addEventListener('click', () => {
           if (navStepIndex > 0) {
+            navArrived = false;
             navStepIndex -= 1;
             renderNavigationHUD({ speak: true, panToStep: true });
           }
@@ -1391,10 +1734,10 @@
         els.navNextBtn.addEventListener('click', () => {
           if (!latestRoute || !latestRoute.steps) return;
           if (navStepIndex >= latestRoute.steps.length - 1) {
-            announce('You have arrived at your destination.');
-            stopNavigation();
+            triggerArrival();
             return;
           }
+          navArrived = false;
           navStepIndex += 1;
           renderNavigationHUD({ speak: true, panToStep: true });
         });
@@ -1404,12 +1747,10 @@
         els.navRecenterBtn.addEventListener('click', () => {
           followUser = true;
           els.navRecenterBtn.hidden = true;
-          if (map && mapLoaded) {
-            if (userLocation && userLocation.coords) {
-              map.flyTo({ center: userLocation.coords, zoom: 16.2, duration: 450 });
-            } else if (latestRoute && latestRoute.steps && latestRoute.steps[navStepIndex] && latestRoute.steps[navStepIndex].coords) {
-              map.flyTo({ center: latestRoute.steps[navStepIndex].coords, zoom: 16.2, duration: 450 });
-            }
+          const targetCoords = (userLocation && userLocation.coords)
+            || (latestRoute && latestRoute.steps && latestRoute.steps[navStepIndex] && latestRoute.steps[navStepIndex].coords);
+          if (targetCoords) {
+            focusNavCamera(targetCoords, { fly: false });
           }
         });
       }
@@ -1563,19 +1904,40 @@
       // MapLibre GL JS Map Initialization & Data Rendering
       // =========================================================================
       function fitRouteBounds() {
-        if (!map || !mapLoaded || !latestRoute || !Array.isArray(latestRoute.coordinates) || latestRoute.coordinates.length < 2) {
+        if (isNavigating || !map || !mapLoaded || !latestRoute || !Array.isArray(latestRoute.coordinates) || latestRoute.coordinates.length < 2) {
           return;
         }
         const bounds = latestRoute.coordinates.reduce(
           (b, coord) => b.extend(coord),
           new window.maplibregl.LngLatBounds(latestRoute.coordinates[0], latestRoute.coordinates[0])
         );
+        if (latestRoute.origin && Array.isArray(latestRoute.origin.coords)) {
+          bounds.extend(latestRoute.origin.coords);
+        }
+        if (latestRoute.destination && Array.isArray(latestRoute.destination.coords)) {
+          bounds.extend(latestRoute.destination.coords);
+        }
+
+        const extendIfNearRoute = (coords, maxDistM) => {
+          if (!Array.isArray(coords) || coords.length !== 2) return;
+          const res = Routing.distanceToPolylineMeters(coords, latestRoute.coordinates);
+          if (res.distanceM <= maxDistM) bounds.extend(coords);
+        };
+        Routing.SEATTLE_ELEVATORS.forEach((elev) => extendIfNearRoute(elev.coords, 450));
+        latestAlerts
+          .filter((a) => a.source === 'crowdsourced' && Array.isArray(a.coords))
+          .forEach((b) => extendIfNearRoute(b.coords, 600));
+
         const isDesktop = window.innerWidth > 900;
         const sidebarOpen = els.app && els.app.dataset.sidebarOpen !== 'false';
         const padding = isDesktop
-          ? { top: 72, right: 80, bottom: 80, left: sidebarOpen ? 448 : 72 }
-          : { top: 72, right: 44, bottom: 110, left: 44 };
-        map.fitBounds(bounds, { padding, maxZoom: 14.8, duration: 450 });
+          ? { top: 84, right: 88, bottom: 84, left: sidebarOpen ? 452 : 84 }
+          : { top: 76, right: 48, bottom: 120, left: 48 };
+        map.fitBounds(bounds, {
+          padding,
+          maxZoom: 15,
+          duration: prefersReducedMotion() ? 0 : 500
+        });
       }
 
       function initMap() {
@@ -1616,11 +1978,18 @@
 
           map.addControl(new window.maplibregl.AttributionControl({ compact: true }), 'bottom-left');
 
-          map.on('dragstart', () => {
-            if (isNavigating) {
+          const pauseFollowOnManualMove = (e) => {
+            if (isNavigating && e && e.originalEvent && followUser) {
               followUser = false;
               if (els.navRecenterBtn) els.navRecenterBtn.hidden = false;
             }
+          };
+          map.on('dragstart', pauseFollowOnManualMove);
+          map.on('zoomstart', pauseFollowOnManualMove);
+          map.on('rotatestart', pauseFollowOnManualMove);
+          map.on('pitchstart', pauseFollowOnManualMove);
+          map.on('rotate', () => {
+            if (isNavigating) updateUserConeRotation();
           });
 
           map.on('load', () => {
